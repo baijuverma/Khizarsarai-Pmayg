@@ -36,16 +36,18 @@
       animation: fadeSlideUp 0.18s ease-out;
     }
 
-    /* Official Black & White A4 Print Layout */
+    /* Official Black & White A4 Vector Print & PDF Layout (Hindi / Devanagari) */
     @media print {
       @page {
         size: A4 landscape;
-        margin: 10mm;
+        margin: 9mm 8mm 12mm 8mm;
       }
       body {
         background: #ffffff !important;
         color: #000000 !important;
-        font-size: 11px !important;
+        font-family: "Noto Sans Devanagari", "Mangal", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important;
+        font-size: 10.5px !important;
+        line-height: 1.35 !important;
         print-color-adjust: exact;
         -webkit-print-color-adjust: exact;
       }
@@ -55,25 +57,75 @@
       .print-only {
         display: block !important;
       }
+      .print-header-box {
+        border: 1.5px solid #000000 !important;
+        padding: 8px 10px !important;
+        margin-bottom: 8px !important;
+        background: #ffffff !important;
+      }
+      .print-meta-grid {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        justify-content: space-between !important;
+        gap: 6px 14px !important;
+        font-size: 10px !important;
+        margin-top: 4px !important;
+        padding-top: 4px !important;
+        border-top: 1px solid #000000 !important;
+      }
+      .print-stats-bar {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        justify-content: space-between !important;
+        gap: 6px !important;
+        border: 1px solid #000000 !important;
+        padding: 6px 10px !important;
+        margin-bottom: 8px !important;
+        font-size: 10px !important;
+        font-weight: 700 !important;
+        background: #f8fafc !important;
+      }
       .print-table {
         width: 100% !important;
         border-collapse: collapse !important;
-        margin-top: 8px !important;
+        margin-top: 4px !important;
+        table-layout: fixed !important;
+        word-wrap: break-word !important;
+        overflow-wrap: anywhere !important;
+      }
+      .print-table thead {
+        display: table-header-group !important;
       }
       .print-table tr {
-        break-inside: avoid;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
       }
       .print-table th,
       .print-table td {
         border: 1px solid #000000 !important;
-        padding: 5px 6px !important;
+        padding: 4px 5px !important;
         text-align: left !important;
+        vertical-align: top !important;
         color: #000000 !important;
         background: #ffffff !important;
+        font-size: 9.5px !important;
+        line-height: 1.3 !important;
       }
       .print-table th {
         font-weight: 700 !important;
-        background: #f1f5f9 !important;
+        background: #e2e8f0 !important;
+      }
+      .print-sign-row {
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: flex-end !important;
+        gap: 16px !important;
+        margin-top: 34px !important;
+        padding-top: 8px !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        font-size: 10px !important;
+        font-weight: 700 !important;
       }
     }
   </style>
@@ -252,7 +304,7 @@
     </section>
 
     <!-- 4 CLICKABLE KPI FILTER CARDS -->
-    <section id="kpi-strip-container" aria-label="Survey Summary & Filters" class="grid grid-cols-2 gap-2.5 sm:grid-cols-5 sm:gap-3">
+    <section id="kpi-strip-container" aria-label="Survey Summary & Filters" class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6 sm:gap-3">
       <!-- Populated dynamically -->
     </section>
 
@@ -312,50 +364,63 @@
   <!-- 3. A4 BLACK & WHITE OFFICIAL PRINT REPORT (PRINT ONLY)                -->
   <!-- ===================================================================== -->
   <section class="print-only hidden">
-    <div class="mb-2 border-b-2 border-black pb-2 text-center">
-      <h2 class="text-base font-bold uppercase">
-        प्रधानमंत्री आवास योजना - ग्रामीण / इंदिरा आवास योजना — स्थल सत्यापन प्रतिवेदन
-      </h2>
-      <p class="mt-0.5 text-xs">
-        प्रखंड: खिजरसराय, गया &nbsp;|&nbsp;
-        सहायक: <strong id="print-sahayak-name">-</strong> &nbsp;|&nbsp;
-        पंचायत: <strong id="print-panchayat-name">-</strong> &nbsp;|&nbsp;
-        तिथि: <span id="print-date-val"></span>
-      </p>
+    <div class="print-header-box">
+      <div class="text-center">
+        <h2 class="text-sm font-extrabold">
+          प्रधानमंत्री आवास योजना - ग्रामीण / इंदिरा आवास योजना — स्थल सत्यापन प्रतिवेदन (A4)
+        </h2>
+        <p class="mt-0.5 text-[10px] font-semibold">
+          जिला: गया • प्रखंड: खिजरसराय • तैयार करने का समय: <span id="print-generated-time">-</span>
+        </p>
+      </div>
+      <div class="print-meta-grid">
+        <span>सहायक: <strong id="print-sahayak-name">-</strong></span>
+        <span>पंचायत: <strong id="print-panchayat-name">-</strong></span>
+        <span>स्थिति फ़िल्टर: <strong id="print-filter-label">सभी</strong></span>
+        <span>प्रदर्शित प्रविष्टियां: <strong id="print-shown-count">0</strong></span>
+        <span>तिथि: <strong id="print-date-val"></strong></span>
+      </div>
     </div>
 
-    <div class="mb-2 flex justify-between border border-black px-3 py-1.5 text-xs font-semibold">
+    <div class="print-stats-bar">
       <span>कुल सर्वे: <strong id="print-stat-total">0</strong></span>
+      <span>कुल सत्यापित: <strong id="print-stat-verified">0</strong></span>
       <span>आज जांच: <strong id="print-stat-today">0</strong></span>
-      <span>योग्य (Eligible): <strong id="print-stat-eligible">0</strong></span>
-      <span>अयोग्य (Ineligible): <strong id="print-stat-ineligible">0</strong></span>
+      <span>योग्य: <strong id="print-stat-eligible">0</strong></span>
+      <span>अयोग्य: <strong id="print-stat-ineligible">0</strong></span>
       <span>अस्थाई पलायन: <strong id="print-stat-migrated">0</strong></span>
-      <span>लंबित (Pending): <strong id="print-stat-pending">0</strong></span>
+      <span>लंबित: <strong id="print-stat-pending">0</strong></span>
     </div>
 
     <table class="print-table">
       <thead>
         <tr>
-          <th style="width: 30px;">क्र.</th>
-          <th style="width: 105px;">Registration ID</th>
-          <th>लाभुक का नाम</th>
-          <th>पिता / पति का नाम</th>
-          <th>पंचायत / वार्ड</th>
-          <th style="width: 48px;">कोटि</th>
-          <th style="width: 95px;">जॉब कार्ड नं.</th>
-          <th style="width: 82px;">मोबाइल</th>
-          <th style="width: 78px;">स्थिति</th>
-          <th>कारण / अभियुक्ति</th>
-          <th style="width: 72px;">जांच तिथि</th>
+          <th style="width: 4%;">क्र.</th>
+          <th style="width: 11%;">पंजीकरण सं.</th>
+          <th style="width: 12%;">लाभुक का नाम</th>
+          <th style="width: 12%;">पिता / पति का नाम</th>
+          <th style="width: 13%;">पंचायत / ग्राम-वार्ड</th>
+          <th style="width: 6%;">कोटि</th>
+          <th style="width: 11%;">जॉब कार्ड नं.</th>
+          <th style="width: 9%;">मोबाइल</th>
+          <th style="width: 8%;">स्थिति</th>
+          <th style="width: 10%;">कारण / टिप्पणी</th>
+          <th style="width: 7%;">जांच तिथि</th>
         </tr>
       </thead>
       <tbody id="print-table-body"></tbody>
     </table>
 
-    <div class="mt-12 flex items-end justify-between pt-6 text-xs font-semibold">
-      <div class="w-56 border-t border-black pt-1 text-center">हस्ताक्षर: इंदिरा आवास सहायक (<span id="print-sign-sahayak"></span>)</div>
-      <div class="w-52 border-t border-black pt-1 text-center">पंचायत सचिव / पर्यवेक्षक</div>
-      <div class="w-56 border-t border-black pt-1 text-center">प्रखंड विकास पदाधिकारी / अंचलाधिकारी</div>
+    <div class="print-sign-row">
+      <div style="width: 31%; border-top: 1px solid #000000; padding-top: 4px; text-align: center;">
+        हस्ताक्षर: इंदिरा आवास सहायक (<span id="print-sign-sahayak"></span>)
+      </div>
+      <div style="width: 30%; border-top: 1px solid #000000; padding-top: 4px; text-align: center;">
+        पंचायत सचिव / पर्यवेक्षक
+      </div>
+      <div style="width: 31%; border-top: 1px solid #000000; padding-top: 4px; text-align: center;">
+        प्रखंड विकास पदाधिकारी / अंचलाधिकारी, खिजरसराय
+      </div>
     </div>
   </section>
 
@@ -691,13 +756,13 @@
 
       // यदि आप सभी सहायकों के लिए एक ही फाइल शेयर करना चाहते हैं, तो नीचे अपना firebaseConfig पेस्ट कर दें:
       const DEFAULT_FIREBASE_CONFIG = {
-        apiKey: "",
-        authDomain: "",
-        databaseURL: "",
-        projectId: "",
-        storageBucket: "",
-        messagingSenderId: "",
-        appId: ""
+        apiKey: "AIzaSyAaNrYlDY61VuJJRX0LSVdXb5dTs59e2lE",
+        authDomain: "khizarsarai-pmayg.firebaseapp.com",
+        databaseURL: "https://khizarsarai-pmayg-default-rtdb.firebaseio.com",
+        projectId: "khizarsarai-pmayg",
+        storageBucket: "khizarsarai-pmayg.firebasestorage.app",
+        messagingSenderId: "30758031157",
+        appId: "1:30758031157:web:ad03ed8287b1619009467c"
       };
       const DEFAULT_FIREBASE_PATH = 'khizarsarai_pmayg_portal';
 
@@ -825,6 +890,7 @@
       };
 
       function syncMasterPanchayats() {
+        markLookupDirty();
         const seen = new Set();
         const merged = [];
         const pushUnique = (name) => {
@@ -1095,6 +1161,7 @@
                   state.records = val.records.filter(Boolean);
                 }
 
+                markLookupDirty();
                 enforceAuthScope();
                 saveLocalOnly();
                 renderAll();
@@ -1299,10 +1366,50 @@
         }, 6000);
       }
 
+      // Fast cached lookup map rebuilt on state/firebase updates (avoids O(N*M) scans on every click/render)
+      let lookupCache = {
+        version: -1,
+        panchayatOwnerMap: new Map(),
+        sahayakByIdMap: new Map(),
+        sahayakNormList: []
+      };
+      let lookupVersion = 0;
+
+      function markLookupDirty() {
+        lookupVersion++;
+      }
+
+      function ensureLookupCache() {
+        if (lookupCache.version === lookupVersion) return;
+        const pMap = new Map();
+        const idMap = new Map();
+        const normList = [];
+
+        for (const s of state.sahayaks) {
+          idMap.set(s.id, s);
+          const sNorm = normalizeKey(s.name);
+          normList.push({ sahayak: s, norm: sNorm });
+          if (Array.isArray(s.panchayats)) {
+            for (const p of s.panchayats) {
+              const pk = normalizeKey(p);
+              if (pk && !pMap.has(pk)) pMap.set(pk, s);
+            }
+          }
+        }
+
+        lookupCache = {
+          version: lookupVersion,
+          panchayatOwnerMap: pMap,
+          sahayakByIdMap: idMap,
+          sahayakNormList: normList
+        };
+      }
+
       function getOwnerSahayakByPanchayat(pName) {
         const target = normalizeKey(pName);
         if (!target) return null;
-        return state.sahayaks.find((s) => s.panchayats.some((p) => normalizeKey(p) === target)) || null;
+        ensureLookupCache();
+        return lookupCache.panchayatOwnerMap.get(target) || null;
       }
 
       function canActiveSahayakEditRecord(rec) {
@@ -1316,40 +1423,60 @@
         const byP = getOwnerSahayakByPanchayat(rec.Panchayat);
         if (byP) return byP;
         const sNorm = normalizeKey(rec.Sahayak_Name);
-        if (sNorm) {
-          return state.sahayaks.find((s) => normalizeKey(s.name).includes(sNorm) || sNorm.includes(normalizeKey(s.name))) || null;
+        if (!sNorm) return null;
+        ensureLookupCache();
+        for (const item of lookupCache.sahayakNormList) {
+          if (item.norm && (item.norm.includes(sNorm) || sNorm.includes(item.norm))) {
+            return item.sahayak;
+          }
         }
         return null;
       }
 
       function getRecordsForSahayak(sahayakObj) {
         if (!sahayakObj) return [];
-        return state.records.filter((r) => {
+        const targetId = sahayakObj.id;
+        const out = [];
+        for (let i = 0; i < state.records.length; i++) {
+          const r = state.records[i];
           const owner = getSahayakForRecord(r);
-          return owner && owner.id === sahayakObj.id;
-        });
+          if (owner && owner.id === targetId) out.push(r);
+        }
+        return out;
       }
 
       function getUnassignedRecords() {
-        return state.records.filter((r) => !getSahayakForRecord(r));
+        const out = [];
+        for (let i = 0; i < state.records.length; i++) {
+          const r = state.records[i];
+          if (!getSahayakForRecord(r)) out.push(r);
+        }
+        return out;
       }
 
       function getBaseScopedRecords() {
+        const targetP = state.activePanchayat !== 'ALL' ? normalizeKey(state.activePanchayat) : null;
         if (state.activeSahayakId === 'ALL_MASTER') {
-          let list = state.records;
-          if (state.activePanchayat !== 'ALL') {
-            const targetP = normalizeKey(state.activePanchayat);
-            list = list.filter((r) => normalizeKey(r.Panchayat) === targetP);
+          if (!targetP) return state.records;
+          const out = [];
+          for (let i = 0; i < state.records.length; i++) {
+            const r = state.records[i];
+            if (normalizeKey(r.Panchayat) === targetP) out.push(r);
           }
-          return list;
+          return out;
         }
-        const activeSahayak = state.sahayaks.find((s) => s.id === state.activeSahayakId) || state.sahayaks[0];
-        let list = getRecordsForSahayak(activeSahayak);
-        if (state.activePanchayat !== 'ALL') {
-          const targetP = normalizeKey(state.activePanchayat);
-          list = list.filter((r) => normalizeKey(r.Panchayat) === targetP);
+        ensureLookupCache();
+        const activeSahayak = lookupCache.sahayakByIdMap.get(state.activeSahayakId) || state.sahayaks[0];
+        if (!activeSahayak) return [];
+        const targetId = activeSahayak.id;
+        const out = [];
+        for (let i = 0; i < state.records.length; i++) {
+          const r = state.records[i];
+          if (targetP && normalizeKey(r.Panchayat) !== targetP) continue;
+          const owner = getSahayakForRecord(r);
+          if (owner && owner.id === targetId) out.push(r);
         }
-        return list;
+        return out;
       }
 
       function computeMetrics(recordsList) {
@@ -1390,6 +1517,7 @@
 
       function getFilteredRecordsForPrint() {
         let list = getSearchFilteredBaseRecords();
+        if (state.statusFilter === 'Verified') return list.filter((r) => r.Verification_Status !== 'Pending');
         if (state.statusFilter === 'Eligible') return list.filter((r) => r.Verification_Status === 'Eligible');
         if (state.statusFilter === 'Ineligible') return list.filter((r) => r.Verification_Status === 'Ineligible');
         if (state.statusFilter === 'TempMigrated') return list.filter((r) => r.Verification_Status === 'TempMigrated');
@@ -1541,11 +1669,19 @@
           </button>
         `;
 
+        const pendingCountByPanchayat = new Map();
+        for (let i = 0; i < state.records.length; i++) {
+          const rec = state.records[i];
+          if (rec.Verification_Status === 'Pending') {
+            const pk = normalizeKey(rec.Panchayat);
+            pendingCountByPanchayat.set(pk, (pendingCountByPanchayat.get(pk) || 0) + 1);
+          }
+        }
+
         pillsHTML += availablePanchayats.map((pName) => {
-          const isSel = normalizeKey(state.activePanchayat) === normalizeKey(pName);
-          const pendingInP = state.records.filter(
-            (r) => normalizeKey(r.Panchayat) === normalizeKey(pName) && r.Verification_Status === 'Pending'
-          ).length;
+          const pk = normalizeKey(pName);
+          const isSel = normalizeKey(state.activePanchayat) === pk;
+          const pendingInP = pendingCountByPanchayat.get(pk) || 0;
 
           return `
             <button type="button" data-action="select-panchayat-pill" data-panchayat="${esc(pName)}"
@@ -1584,6 +1720,7 @@
         const m = computeMetrics(getBaseScopedRecords());
         const cards = [
           { key: 'ALL', label: 'कुल सर्वे (Total)', val: m.total, textCol: 'text-stone-900', ringCol: 'ring-stone-900 bg-white', dot: 'bg-stone-500' },
+          { key: 'Verified', label: 'कुल सत्यापित (Verified)', val: m.verified, textCol: 'text-teal-800', ringCol: 'ring-teal-700 bg-teal-50/70', dot: 'bg-teal-600' },
           { key: 'Pending', label: 'लंबित (Pending)', val: m.pending, textCol: 'text-amber-800', ringCol: 'ring-amber-600 bg-amber-50/70', dot: 'bg-amber-500' },
           { key: 'Eligible', label: 'योग्य (Eligible)', val: m.eligible, textCol: 'text-emerald-800', ringCol: 'ring-emerald-700 bg-emerald-50/70', dot: 'bg-emerald-700' },
           { key: 'Ineligible', label: 'अयोग्य (Ineligible)', val: m.ineligible, textCol: 'text-rose-700', ringCol: 'ring-rose-600 bg-rose-50/70', dot: 'bg-rose-600' },
@@ -1632,6 +1769,7 @@
                 <th class="px-4 py-3 font-bold">इंदिरा आवास सहायक</th>
                 <th class="px-4 py-3 font-bold">आवंटित पंचायतें</th>
                 <th class="px-3 py-3 text-right font-bold">कुल</th>
+                <th class="px-3 py-3 text-right font-bold text-teal-800">कुल सत्यापित</th>
                 <th class="px-3 py-3 text-right font-bold text-amber-800">लंबित</th>
                 <th class="px-3 py-3 text-right font-bold text-emerald-800">योग्य</th>
                 <th class="px-3 py-3 text-right font-bold text-rose-700">अयोग्य</th>
@@ -1659,6 +1797,7 @@
                       </div>
                     </td>
                     <td class="px-3 py-3 text-right font-bold tabular-nums">${m.total}</td>
+                    <td class="px-3 py-3 text-right font-bold text-teal-800 tabular-nums">${m.verified}</td>
                     <td class="px-3 py-3 text-right font-bold text-amber-800 tabular-nums">${m.pending}</td>
                     <td class="px-3 py-3 text-right font-bold text-emerald-800 tabular-nums">${m.eligible}</td>
                     <td class="px-3 py-3 text-right font-bold text-rose-700 tabular-nums">${m.ineligible}</td>
@@ -1917,13 +2056,15 @@
         if (state.statusFilter === 'Pending') {
           pendingSection.classList.remove('hidden');
           verifiedSection.classList.add('hidden');
-        } else if (state.statusFilter === 'Eligible' || state.statusFilter === 'Ineligible' || state.statusFilter === 'TempMigrated') {
+        } else if (state.statusFilter === 'Verified' || state.statusFilter === 'Eligible' || state.statusFilter === 'Ineligible' || state.statusFilter === 'TempMigrated') {
           pendingSection.classList.add('hidden');
           verifiedSection.classList.remove('hidden');
         } else {
           pendingSection.classList.remove('hidden');
           verifiedSection.classList.remove('hidden');
         }
+
+        const RENDER_LIMIT = 80;
 
         if (pendingRecords.length === 0) {
           pendingContainer.innerHTML = `
@@ -1932,7 +2073,13 @@
             </div>
           `;
         } else {
-          pendingContainer.innerHTML = `<div class="space-y-2.5">${pendingRecords.map(buildBeneficiaryCardHTML).join('')}</div>`;
+          const sliceP = pendingRecords.slice(0, RENDER_LIMIT);
+          const moreP = pendingRecords.length > RENDER_LIMIT
+            ? `<div class="mt-3 rounded-xl border border-amber-200 bg-white px-4 py-2.5 text-center text-xs font-bold text-amber-900">
+                तेज़ परफ़ॉर्मेंस के लिए अभी पहले ${RENDER_LIMIT} लाभुक दिख रहे हैं (कुल लंबित: ${pendingRecords.length}) — किसी विशिष्ट लाभुक या वार्ड के लिए ऊपर <strong>Search Box</strong> या <strong>पंचायत टैब</strong> चुनें।
+              </div>`
+            : '';
+          pendingContainer.innerHTML = `<div class="space-y-2.5">${sliceP.map(buildBeneficiaryCardHTML).join('')}</div>${moreP}`;
         }
 
         if (visibleVerifiedRecords.length === 0) {
@@ -1942,7 +2089,13 @@
             </div>
           `;
         } else {
-          verifiedContainer.innerHTML = `<div class="space-y-2.5">${visibleVerifiedRecords.map(buildBeneficiaryCardHTML).join('')}</div>`;
+          const sliceV = visibleVerifiedRecords.slice(0, RENDER_LIMIT);
+          const moreV = visibleVerifiedRecords.length > RENDER_LIMIT
+            ? `<div class="mt-3 rounded-xl border border-stone-200 bg-stone-50 px-4 py-2.5 text-center text-xs font-bold text-stone-700">
+                अभी पहले ${RENDER_LIMIT} सत्यापित लाभुक दिख रहे हैं (कुल: ${visibleVerifiedRecords.length}) — फ़िल्टर या Search से कम करें।
+              </div>`
+            : '';
+          verifiedContainer.innerHTML = `<div class="space-y-2.5">${sliceV.map(buildBeneficiaryCardHTML).join('')}</div>${moreV}`;
         }
       }
 
@@ -2511,11 +2664,29 @@
         reader.readAsText(file, 'UTF-8');
       }
 
+      function getStatusFilterLabelHI(filterKey) {
+        if (filterKey === 'Verified') return 'कुल सत्यापित';
+        if (filterKey === 'Eligible') return 'योग्य';
+        if (filterKey === 'Ineligible') return 'अयोग्य';
+        if (filterKey === 'TempMigrated') return 'अस्थाई पलायन';
+        if (filterKey === 'Pending') return 'लंबित';
+        return 'सभी';
+      }
+
       function prepareAndPrintReport() {
         const list = getFilteredRecordsForPrint();
         const m = computeMetrics(getBaseScopedRecords());
         const isMaster = state.activeSahayakId === 'ALL_MASTER';
         const activeSahayak = isMaster ? null : (state.sahayaks.find((s) => s.id === state.activeSahayakId) || state.sahayaks[0]);
+
+        const genTimeEl = document.getElementById('print-generated-time');
+        if (genTimeEl) genTimeEl.textContent = getNowTimestamp();
+
+        const filterLblEl = document.getElementById('print-filter-label');
+        if (filterLblEl) filterLblEl.textContent = getStatusFilterLabelHI(state.statusFilter);
+
+        const shownCntEl = document.getElementById('print-shown-count');
+        if (shownCntEl) shownCntEl.textContent = list.length;
 
         document.getElementById('print-sahayak-name').textContent = isMaster ? `सभी ${state.sahayaks.length} सहायक` : activeSahayak.name;
         document.getElementById('print-panchayat-name').textContent = state.activePanchayat !== 'ALL'
@@ -2525,6 +2696,8 @@
         document.getElementById('print-sign-sahayak').textContent = isMaster ? 'प्रखंड प्रभारी' : activeSahayak.name;
 
         document.getElementById('print-stat-total').textContent = m.total;
+        const printVerEl = document.getElementById('print-stat-verified');
+        if (printVerEl) printVerEl.textContent = m.verified;
         document.getElementById('print-stat-today').textContent = m.verifiedToday;
         document.getElementById('print-stat-eligible').textContent = m.eligible;
         document.getElementById('print-stat-ineligible').textContent = m.ineligible;
@@ -2534,31 +2707,36 @@
 
         const tbody = document.getElementById('print-table-body');
         if (tbody) {
-          tbody.innerHTML = list.map((r, i) => {
-            const statusText = r.Verification_Status === 'Eligible'
-              ? 'योग्य'
-              : r.Verification_Status === 'Ineligible'
-                ? 'अयोग्य'
-                : r.Verification_Status === 'TempMigrated'
-                  ? 'अस्थाई पलायन'
-                  : 'लंबित';
-            const remarks = [r.Rejection_Reason, r.Remarks].filter(Boolean).join(' — ') || '-';
-            return `
-              <tr>
-                <td>${i + 1}</td>
-                <td>${esc(r.Registration_ID)}</td>
-                <td><strong>${esc(r.Beneficiary_Name)}</strong></td>
-                <td>${esc(r.Father_Husband_Name)}</td>
-                <td>${esc(r.Panchayat)} / ${esc(r.Village_Ward)}</td>
-                <td>${esc(r.Category)}</td>
-                <td>${esc(r.Job_Card_No || '-')}</td>
-                <td>${esc(r.Mobile_No || '-')}</td>
-                <td><strong>${statusText}</strong></td>
-                <td>${esc(remarks)}</td>
-                <td>${formatDateIN(r.Inspection_Date)}</td>
-              </tr>
-            `;
-          }).join('');
+          if (list.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; padding:12px;">इस फ़िल्टर के लिए कोई प्रविष्टि उपलब्ध नहीं है।</td></tr>`;
+          } else {
+            tbody.innerHTML = list.map((r, i) => {
+              const statusText = r.Verification_Status === 'Eligible'
+                ? 'योग्य'
+                : r.Verification_Status === 'Ineligible'
+                  ? 'अयोग्य'
+                  : r.Verification_Status === 'TempMigrated'
+                    ? 'अस्थाई पलायन'
+                    : 'लंबित';
+              const remarks = [r.Rejection_Reason, r.Remarks].filter(Boolean).join(' — ') || '-';
+              const updatedInfo = r.Updated_By ? ` (अपडेट: ${r.Updated_By})` : '';
+              return `
+                <tr>
+                  <td>${i + 1}</td>
+                  <td>${esc(r.Registration_ID)}</td>
+                  <td><strong>${esc(r.Beneficiary_Name)}</strong></td>
+                  <td>${esc(r.Father_Husband_Name)}</td>
+                  <td>${esc(r.Panchayat)} / ${esc(r.Village_Ward)}</td>
+                  <td>${esc(r.Category)}</td>
+                  <td>${esc(r.Job_Card_No || '-')}</td>
+                  <td>${esc(r.Mobile_No || '-')}</td>
+                  <td><strong>${statusText}</strong></td>
+                  <td>${esc(remarks)}${esc(updatedInfo)}</td>
+                  <td>${formatDateIN(r.Inspection_Date)}</td>
+                </tr>
+              `;
+            }).join('');
+          }
         }
         window.print();
       }
@@ -2649,7 +2827,7 @@
           state.statusFilter = btn.dataset.status || 'ALL';
           if (state.statusFilter === 'Eligible' || state.statusFilter === 'Ineligible' || state.statusFilter === 'TempMigrated') {
             state.verifiedSubFilter = state.statusFilter;
-          } else if (state.statusFilter === 'ALL') {
+          } else if (state.statusFilter === 'ALL' || state.statusFilter === 'Verified') {
             state.verifiedSubFilter = 'ALL';
           }
           renderKPIStrip();
@@ -2657,8 +2835,8 @@
         },
         'set-verified-subfilter': (btn) => {
           state.verifiedSubFilter = btn.dataset.subfilter || 'ALL';
-          if (state.statusFilter === 'Eligible' || state.statusFilter === 'Ineligible' || state.statusFilter === 'TempMigrated') {
-            state.statusFilter = state.verifiedSubFilter === 'ALL' ? 'ALL' : state.verifiedSubFilter;
+          if (state.statusFilter === 'Verified' || state.statusFilter === 'Eligible' || state.statusFilter === 'Ineligible' || state.statusFilter === 'TempMigrated') {
+            state.statusFilter = state.verifiedSubFilter === 'ALL' ? 'Verified' : state.verifiedSubFilter;
             renderKPIStrip();
           }
           renderBeneficiaryList();
@@ -2750,20 +2928,26 @@
       };
 
       const INPUT_ACTIONS = {
-        'search-beneficiary': (el) => {
-          state.searchQuery = el.value;
-          const clearBtn = document.getElementById('search-clear-btn');
-          if (clearBtn) {
-            if (state.searchQuery.trim().length > 0) {
-              clearBtn.classList.remove('hidden');
-              clearBtn.classList.add('flex');
-            } else {
-              clearBtn.classList.add('hidden');
-              clearBtn.classList.remove('flex');
+        'search-beneficiary': (() => {
+          let t = null;
+          return (el) => {
+            state.searchQuery = el.value;
+            const clearBtn = document.getElementById('search-clear-btn');
+            if (clearBtn) {
+              if (state.searchQuery.trim().length > 0) {
+                clearBtn.classList.remove('hidden');
+                clearBtn.classList.add('flex');
+              } else {
+                clearBtn.classList.add('hidden');
+                clearBtn.classList.remove('flex');
+              }
             }
-          }
-          renderBeneficiaryList();
-        }
+            if (t) clearTimeout(t);
+            t = setTimeout(() => {
+              renderBeneficiaryList();
+            }, 110);
+          };
+        })()
       };
 
       const CHANGE_ACTIONS = {
