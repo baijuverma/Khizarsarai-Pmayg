@@ -1,0 +1,3222 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>प्रधानमंत्री आवास योजना - ग्रामीण — खिजरसराय पोर्टल</title>
+
+  <!-- Fonts: Inter + Noto Sans Devanagari -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- SheetJS (Excel .xlsx / .csv Import & Export) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <!-- Firebase Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <style>
+    body {
+      font-family: 'Noto Sans Devanagari', 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #print-area, #print-area * {
+        visibility: visible;
+      }
+      #print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 6mm;
+      }
+      @page {
+        size: A4 landscape;
+        margin: 8mm;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-stone-100 text-stone-900 antialiased selection:bg-emerald-200 selection:text-emerald-950">
+
+  <!-- ==================== AUTH LOGIN GATE ==================== -->
+  <div id="auth-gate" class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-stone-900/80 p-4 backdrop-blur-sm">
+    <div class="my-auto w-full max-w-md overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-2xl">
+      <!-- Top Banner -->
+      <div class="bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-800 px-6 py-5 text-white">
+        <div class="flex items-center gap-3">
+          <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-xl font-extrabold shadow-inner">
+            🏠
+          </div>
+          <div>
+            <h1 class="text-base font-extrabold leading-tight">प्रधानमंत्री आवास योजना - ग्रामीण</h1>
+            <p class="mt-0.5 text-xs text-emerald-100">प्रखंड: खिजरसराय • जिला: गया (बिहार)</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Role Switcher Tabs -->
+      <div class="grid grid-cols-3 border-b border-stone-200 bg-stone-50 p-1.5 text-xs font-extrabold">
+        <button type="button" id="tab-btn-sahayak" data-action="switch-auth-tab" data-auth-tab="sahayak"
+          class="min-h-10 cursor-pointer rounded-xl bg-emerald-800 text-white shadow-sm transition">
+          👷 सहायक
+        </button>
+        <button type="button" id="tab-btn-master" data-action="switch-auth-tab" data-auth-tab="master"
+          class="min-h-10 cursor-pointer rounded-xl text-stone-600 transition hover:bg-stone-200/70">
+          🛡️ मास्टर
+        </button>
+        <button type="button" id="tab-btn-public" data-action="switch-auth-tab" data-auth-tab="public"
+          class="min-h-10 cursor-pointer rounded-xl text-stone-600 transition hover:bg-stone-200/70">
+          👁️ पब्लिक
+        </button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="auth-login-form" data-submit="auth-login-submit" class="space-y-4 p-6">
+        <div id="auth-public-info" class="hidden rounded-2xl border border-sky-200 bg-sky-50 p-4 text-xs leading-relaxed text-sky-950">
+          <div class="font-extrabold text-sky-900">👁️ पब्लिक व्यू (केवल देखने के लिए)</div>
+          <p class="mt-1 text-sky-800">
+            पब्लिक व्यू PIN दर्ज करके आप सभी पंचायतों और गाँवों के लाभुकों की सूची, सत्यापन स्थिति और जॉब कार्ड स्टेटस देख सकते हैं। इसमें कोई डेटा बदला (Edit) नहीं जा सकता।
+          </p>
+        </div>
+
+        <div id="auth-sahayak-field">
+          <label for="auth-sahayak-select" class="mb-1.5 block text-xs font-bold text-stone-700">ग्रामीण आवास सहायक चुनें *</label>
+          <select id="auth-sahayak-select" required
+            class="min-h-11 w-full rounded-xl border border-stone-300 bg-white px-3.5 text-sm font-semibold text-stone-900 focus:border-emerald-700 focus:outline-none">
+          </select>
+        </div>
+
+        <div id="auth-pin-field">
+          <label id="auth-pin-label" for="auth-pin-input" class="mb-1.5 block text-xs font-bold text-stone-700">सहायक PIN दर्ज करें *</label>
+          <input id="auth-pin-input" type="password" inputmode="numeric" autocomplete="off" required placeholder="••••"
+            class="min-h-11 w-full rounded-xl border border-stone-300 bg-white px-4 text-center text-base font-extrabold tracking-widest text-stone-900 focus:border-emerald-700 focus:outline-none" />
+        </div>
+
+        <div id="auth-error-msg" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-700"></div>
+
+        <button id="auth-submit-btn" type="submit"
+          class="min-h-11 w-full cursor-pointer rounded-xl bg-emerald-800 text-sm font-extrabold text-white shadow-sm transition hover:bg-emerald-900">
+          लॉगिन करें →
+        </button>
+
+        <div class="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-center text-[11px] font-semibold text-stone-600">
+          डिफ़ॉल्ट PIN — सहायक: <strong class="font-mono text-stone-900">1111</strong> • मास्टर: <strong class="font-mono text-stone-900">1234</strong> • पब्लिक: <strong class="font-mono text-stone-900">0000</strong>
+        </div>
+
+        <div class="flex items-center justify-between border-t border-stone-100 pt-3 text-[11px] text-stone-500">
+          <span id="auth-fb-badge" class="font-semibold text-stone-500">● लोकल स्टोरेज सक्रिय</span>
+          <button type="button" data-action="open-firebase-modal" class="cursor-pointer font-bold text-emerald-800 underline hover:text-emerald-950">
+            Firebase सेटअप
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN PORTAL SHELL ==================== -->
+  <div id="app-shell" class="hidden min-h-screen flex-col">
+
+    <!-- Sticky Top Header -->
+    <header class="sticky top-0 z-30 border-b border-stone-200 bg-white/95 shadow-xs backdrop-blur-md">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <!-- Left Brand -->
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-800 text-lg font-extrabold text-white shadow-xs">
+            🏠
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-sm font-extrabold text-stone-900 sm:text-base">प्रधानमंत्री आवास योजना - ग्रामीण सर्वे सत्यापन</h1>
+              <span id="readonly-header-badge" class="hidden rounded-full border border-sky-300 bg-sky-50 px-2.5 py-0.5 text-[11px] font-extrabold text-sky-800">
+                👁️ केवल देखने हेतु (Read-Only)
+              </span>
+            </div>
+            <p id="header-subtitle" class="text-[11px] font-medium text-stone-500">प्रखंड: खिजरसराय • जिला: गया</p>
+          </div>
+        </div>
+
+        <!-- Right Controls -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Role Pill + Logout -->
+          <div class="flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/80 py-1 pl-3 pr-1.5 text-xs">
+            <span id="current-role-label" class="font-extrabold text-emerald-950">मास्टर एडमिन</span>
+            <button type="button" data-action="logout"
+              class="cursor-pointer rounded-full bg-white px-2.5 py-1 text-[11px] font-extrabold text-rose-700 shadow-2xs transition hover:bg-rose-50">
+              लॉगआउट
+            </button>
+          </div>
+
+          <!-- Firebase Live Status Button -->
+          <button type="button" id="fb-status-pill" data-action="open-firebase-modal"
+            class="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-stone-200 bg-stone-50 px-3 text-xs font-bold text-stone-700 transition hover:bg-stone-100">
+            <span id="fb-status-dot" class="h-2 w-2 rounded-full bg-amber-500"></span>
+            <span id="fb-status-text">Local Mode</span>
+          </button>
+
+          <!-- Master Setup Button (Master Only) -->
+          <button type="button" data-action="open-setup-modal" data-master-only="true"
+            class="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-stone-300 bg-white px-3.5 text-xs font-extrabold text-stone-800 shadow-2xs transition hover:bg-stone-50">
+            <span>⚙️ सहायक / पंचायत / PIN</span>
+          </button>
+
+          <!-- Excel / Print Dropdown -->
+          <div class="relative">
+            <button type="button" data-action="toggle-export-menu"
+              class="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full bg-emerald-800 px-3.5 text-xs font-extrabold text-white shadow-xs transition hover:bg-emerald-900">
+              <span>Excel / Print</span>
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+
+            <div id="export-dropdown-menu" class="hidden absolute right-0 z-40 mt-2 w-72 origin-top-right rounded-2xl border border-stone-200 bg-white p-2 shadow-xl">
+              <div class="px-3 py-1.5 text-[10px] font-extrabold tracking-wider text-stone-400 uppercase">डाउनलोड व रिपोर्ट</div>
+
+              <button type="button" data-action="export-excel-filtered"
+                class="flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-emerald-900 transition hover:bg-emerald-50">
+                <span class="text-base">📥</span>
+                <div>
+                  <div>वर्तमान फ़िल्टर डेटा (.xlsx)</div>
+                  <div class="text-[10px] font-normal text-stone-500">चुनी हुई पंचायत/गाँव की Excel शीट</div>
+                </div>
+              </button>
+
+              <button type="button" data-action="export-excel-all"
+                class="flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-stone-800 transition hover:bg-stone-100">
+                <span class="text-base">📊</span>
+                <div>
+                  <div>पूरा प्रखंड डेटा (.xlsx)</div>
+                  <div class="text-[10px] font-normal text-stone-500">सभी पंचायतों की संपूर्ण Excel फ़ाइल</div>
+                </div>
+              </button>
+
+              <button type="button" data-action="export-awaas-json-csv"
+                class="flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-sky-900 transition hover:bg-sky-50">
+                <span class="text-base">📄</span>
+                <div>
+                  <div>Awaas+ JSON CSV डाउनलोड</div>
+                  <div class="text-[10px] font-normal text-stone-500">Awaasplus ID + Auto JSON Code</div>
+                </div>
+              </button>
+
+              <button type="button" data-action="print-report"
+                class="flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-stone-800 transition hover:bg-stone-100">
+                <span class="text-base">🖨️</span>
+                <span>Print A4 Report</span>
+              </button>
+
+              <div class="my-1.5 border-t border-stone-100" data-master-only="true"></div>
+              <div class="px-3 py-1 text-[10px] font-extrabold tracking-wider text-stone-400 uppercase" data-master-only="true">डेटा अपलोड (Excel / HTML)</div>
+
+              <button type="button" data-action="trigger-import-excel" data-master-only="true"
+                class="flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-indigo-900 transition hover:bg-indigo-50">
+                <span class="text-base">📤</span>
+                <div>
+                  <div>नए लाभुक अपलोड (.xlsx / .csv)</div>
+                  <div class="text-[10px] font-normal text-stone-500">Excel से लाभुक जोड़ें / अपडेट करें</div>
+                </div>
+              </button>
+
+              <button type="button" data-action="trigger-jc-id-excel" data-master-only="true"
+                class="flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-amber-900 transition hover:bg-amber-50">
+                <span class="text-base">🔗</span>
+                <div>
+                  <div>जॉब कार्ड अपडेट (Beneficiary ID)</div>
+                  <div class="text-[10px] font-normal text-stone-500">ID से जॉब कार्ड बल्क अपडेट करें</div>
+                </div>
+              </button>
+
+              <button type="button" data-action="trigger-jc-dir-upload" data-master-only="true"
+                class="flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-teal-900 transition hover:bg-teal-50">
+                <span class="text-base">🗂️</span>
+                <div>
+                  <div>जॉब कार्ड लिस्ट लोड (.html / .xlsx)</div>
+                  <div class="text-[10px] font-normal text-stone-500">VB-G RAM G ड्रॉपडाउन सूची भरें</div>
+                </div>
+              </button>
+
+              <button type="button" data-action="download-sample" data-master-only="true"
+                class="flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-stone-600 transition hover:bg-stone-100">
+                <span class="text-sm">📋</span>
+                <span>Sample Format CSV</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hidden File Inputs -->
+    <input id="file-import-excel" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+    <input id="file-jc-id-excel" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+    <input id="file-jc-dir-upload" type="file" accept=".html,.htm,.xlsx,.xls,.csv" multiple class="hidden" />
+
+    <!-- Main Container -->
+    <main class="mx-auto w-full max-w-7xl flex-1 space-y-5 px-4 py-5 sm:px-6">
+
+      <!-- ==================== GLOBAL FILTER & QUICK LINKS CARD ==================== -->
+      <section class="rounded-3xl border border-stone-200 bg-white p-4 shadow-xs sm:p-5">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+          <!-- Sahayak Filter -->
+          <div>
+            <label for="filter-sahayak" class="mb-1 block text-[11px] font-extrabold text-stone-500">सहायक</label>
+            <select id="filter-sahayak" data-change="filter-sahayak"
+              class="min-h-10 w-full rounded-xl border border-stone-300 bg-stone-50/70 px-3 text-xs font-bold text-stone-900 focus:border-emerald-700 focus:bg-white focus:outline-none">
+            </select>
+          </div>
+
+          <!-- Panchayat Filter -->
+          <div>
+            <label for="filter-panchayat" class="mb-1 block text-[11px] font-extrabold text-stone-500">पंचायत</label>
+            <select id="filter-panchayat" data-change="filter-panchayat"
+              class="min-h-10 w-full rounded-xl border border-stone-300 bg-stone-50/70 px-3 text-xs font-bold text-stone-900 focus:border-emerald-700 focus:bg-white focus:outline-none">
+            </select>
+          </div>
+
+          <!-- Village / Ward Filter -->
+          <div>
+            <label for="filter-village" class="mb-1 block text-[11px] font-extrabold text-stone-500">ग्राम / वार्ड (Village)</label>
+            <select id="filter-village" data-change="filter-village"
+              class="min-h-10 w-full rounded-xl border border-stone-300 bg-stone-50/70 px-3 text-xs font-bold text-stone-900 focus:border-emerald-700 focus:bg-white focus:outline-none">
+            </select>
+          </div>
+
+          <!-- Job Card / Entry Filter -->
+          <div>
+            <label for="filter-jobcard" class="mb-1 block text-[11px] font-extrabold text-stone-500">जॉब कार्ड / एंट्री फ़िल्टर</label>
+            <select id="filter-jobcard" data-change="filter-jobcard"
+              class="min-h-10 w-full rounded-xl border border-stone-300 bg-stone-50/70 px-3 text-xs font-bold text-stone-900 focus:border-emerald-700 focus:bg-white focus:outline-none">
+              <option value="ALL">सभी लाभुक</option>
+              <option value="UPDATED">✅ जॉब कार्ड अपडेट हुआ</option>
+              <option value="NOT_UPDATED">⏳ जॉब कार्ड अपडेट नहीं हुआ</option>
+              <option value="NEW_ENTRY">🆕 नई एंट्री / नया अपडेट</option>
+              <option value="WRONG_CODE">⚠️ गलत पंचायत/ग्राम कोड</option>
+            </select>
+          </div>
+
+          <!-- Search Input -->
+          <div>
+            <label for="filter-search" class="mb-1 block text-[11px] font-extrabold text-stone-500">नाम / ID / जॉब कार्ड खोजें</label>
+            <div class="relative">
+              <input id="filter-search" type="text" data-input="filter-search" placeholder="नाम, BH ID, पिता का नाम..."
+                class="min-h-10 w-full rounded-xl border border-stone-300 bg-stone-50/70 pl-3 pr-8 text-xs font-semibold text-stone-900 focus:border-emerald-700 focus:bg-white focus:outline-none" />
+              <button type="button" id="clear-search-btn" data-action="clear-search"
+                class="hidden absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-full p-1 text-stone-400 hover:bg-stone-200 hover:text-stone-700">
+                ✕
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Action Strip inside Filter Card -->
+        <div class="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-3">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span id="filter-summary-pill" class="rounded-full bg-stone-100 px-3 py-1 font-bold text-stone-700">
+              कुल प्रदर्शित: 0
+            </span>
+            <span id="demo-mode-banner" class="hidden inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 font-bold text-amber-900">
+              <span>🧪 डेमो डेटा (Preview)</span>
+              <button type="button" data-action="clear-demo-data" class="cursor-pointer underline hover:text-rose-700">हटाएं</button>
+            </span>
+            <button type="button" id="reset-filters-btn" data-action="reset-filters"
+              class="hidden cursor-pointer rounded-full border border-rose-200 bg-rose-50 px-3 py-1 font-bold text-rose-700 transition hover:bg-rose-100">
+              ✕ फ़िल्टर हटाएं
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <a href="https://vbgramgrep.dord.gov.in/VBGRAMG/Progofficer/PoIndexFrame.aspx?payload=qsmMNS9Dk-6Sc28_R7WcMGCMG-1W2eI9Br3SdKHN8EYmCnFYnsDFFo_7V81oeHykT1WWobXNSK5OzqExrTBDHnZo4YsAs2ayE8Y8-VODkPkwfQVrgAdKfHo6lPruXGzXfO8AsxtX2tKVvHFcwPb-DOnOk6NIvhtn8rbkxxXJ5etxczUtbbOwPf3y9lhyfEnMefVf7pHX2WU-53nAQnp4-FbRCiMEubmhY7Jw2yD1cNjEa44c2WFkwMd17pXUngwR"
+              target="_blank" rel="noopener noreferrer"
+              class="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 text-xs font-extrabold text-indigo-900 transition hover:bg-indigo-100">
+              <span>🔗 Master Link of VB-G RAM G</span>
+            </a>
+
+            <button type="button" data-action="export-excel-filtered"
+              class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-700 px-3 text-xs font-extrabold text-white shadow-2xs transition hover:bg-emerald-800">
+              <span>📥 Excel (.xlsx)</span>
+            </button>
+
+            <button type="button" data-action="export-awaas-json-csv"
+              class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-sky-300 bg-sky-50 px-3 text-xs font-extrabold text-sky-900 transition hover:bg-sky-100">
+              <span>📄 Awaas+ JSON CSV</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== CLEAN TABBED NAVIGATION ==================== -->
+      <nav aria-label="मुख्य टैब" class="flex flex-wrap items-center gap-2 rounded-2xl border border-stone-200 bg-white p-1.5 shadow-2xs">
+        <button type="button" id="nav-tab-overview" data-action="switch-main-tab" data-tab="overview"
+          class="flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 text-xs font-extrabold text-white shadow-xs transition sm:flex-initial">
+          <span>📊 डैशबोर्ड</span>
+        </button>
+
+        <button type="button" id="nav-tab-pending" data-action="switch-main-tab" data-tab="pending"
+          class="flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-xs font-extrabold text-stone-700 transition hover:bg-stone-100 sm:flex-initial">
+          <span>⏳ लंबित सूची</span>
+          <span id="badge-tab-pending" class="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-extrabold text-amber-900 tabular-nums">0</span>
+        </button>
+
+        <button type="button" id="nav-tab-verified" data-action="switch-main-tab" data-tab="verified"
+          class="flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-xs font-extrabold text-stone-700 transition hover:bg-stone-100 sm:flex-initial">
+          <span>✅ सत्यापित सूची</span>
+          <span id="badge-tab-verified" class="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-extrabold text-emerald-900 tabular-nums">0</span>
+        </button>
+
+        <button type="button" id="nav-tab-jctable" data-action="switch-main-tab" data-tab="jctable"
+          class="flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-xs font-extrabold text-stone-700 transition hover:bg-stone-100 sm:flex-initial">
+          <span>📋 जॉब कार्ड टेबल</span>
+        </button>
+      </nav>
+
+      <!-- ==================== TAB 1: OVERVIEW DASHBOARD ==================== -->
+      <section id="panel-overview" class="space-y-5">
+        <!-- 6 Interactive KPI Cards -->
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <button type="button" data-action="kpi-jump" data-kpi="ALL"
+            class="cursor-pointer rounded-3xl border border-stone-200 bg-white p-4 text-left shadow-2xs transition hover:-translate-y-0.5 hover:border-stone-300 hover:shadow-md">
+            <div class="text-xs font-bold text-stone-500">कुल सर्वे सूची</div>
+            <div id="kpi-total" class="mt-1.5 text-2xl font-extrabold text-stone-900 tabular-nums">0</div>
+            <div class="mt-1 text-[11px] font-semibold text-stone-400">सभी लाभुक देखें →</div>
+          </button>
+
+          <button type="button" data-action="kpi-jump" data-kpi="PENDING"
+            class="cursor-pointer rounded-3xl border border-amber-200 bg-amber-50/60 p-4 text-left shadow-2xs transition hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md">
+            <div class="text-xs font-bold text-amber-800">⏳ लंबित (Pending)</div>
+            <div id="kpi-pending" class="mt-1.5 text-2xl font-extrabold text-amber-950 tabular-nums">0</div>
+            <div class="mt-1 text-[11px] font-semibold text-amber-700">सत्यापन बाकी →</div>
+          </button>
+
+          <button type="button" data-action="kpi-jump" data-kpi="VERIFIED"
+            class="cursor-pointer rounded-3xl border border-emerald-200 bg-emerald-50/60 p-4 text-left shadow-2xs transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md">
+            <div class="text-xs font-bold text-emerald-800">✅ कुल सत्यापित</div>
+            <div id="kpi-verified" class="mt-1.5 text-2xl font-extrabold text-emerald-950 tabular-nums">0</div>
+            <div id="kpi-percent" class="mt-1 text-[11px] font-bold text-emerald-700">0% पूर्ण →</div>
+          </button>
+
+          <button type="button" data-action="kpi-jump" data-kpi="ELIGIBLE"
+            class="cursor-pointer rounded-3xl border border-teal-200 bg-white p-4 text-left shadow-2xs transition hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-md">
+            <div class="text-xs font-bold text-teal-800">✓ योग्य (Eligible)</div>
+            <div id="kpi-eligible" class="mt-1.5 text-2xl font-extrabold text-teal-900 tabular-nums">0</div>
+            <div class="mt-1 text-[11px] font-semibold text-teal-700">योग्य सूची देखें →</div>
+          </button>
+
+          <button type="button" data-action="kpi-jump" data-kpi="INELIGIBLE"
+            class="cursor-pointer rounded-3xl border border-rose-200 bg-white p-4 text-left shadow-2xs transition hover:-translate-y-0.5 hover:border-rose-300 hover:shadow-md">
+            <div class="text-xs font-bold text-rose-800">✕ अयोग्य (Ineligible)</div>
+            <div id="kpi-ineligible" class="mt-1.5 text-2xl font-extrabold text-rose-900 tabular-nums">0</div>
+            <div class="mt-1 text-[11px] font-semibold text-rose-700">अयोग्य सूची देखें →</div>
+          </button>
+
+          <button type="button" data-action="kpi-jump" data-kpi="MIGRATED"
+            class="cursor-pointer rounded-3xl border border-indigo-200 bg-white p-4 text-left shadow-2xs transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md">
+            <div class="text-xs font-bold text-indigo-800">✈ अस्थाई पलायन</div>
+            <div id="kpi-migrated" class="mt-1.5 text-2xl font-extrabold text-indigo-900 tabular-nums">0</div>
+            <div class="mt-1 text-[11px] font-semibold text-indigo-700">पलायन सूची देखें →</div>
+          </button>
+        </div>
+
+        <!-- Panchayat-wise Progress Summary Table -->
+        <div class="overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 bg-stone-50/80 px-5 py-3.5">
+            <div>
+              <h2 class="text-sm font-extrabold text-stone-900">पंचायतवार सत्यापन एवं जॉब कार्ड प्रगति</h2>
+              <p class="text-[11px] text-stone-500">किसी भी पंचायत पर क्लिक करके सीधे उसकी सूची खोलें</p>
+            </div>
+            <span id="overview-jc-summary" class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-extrabold text-emerald-900">
+              जॉब कार्ड अपडेट: 0
+            </span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="border-b border-stone-200 bg-stone-50 text-[11px] font-extrabold text-stone-600 uppercase">
+                <tr>
+                  <th class="px-4 py-3">पंचायत</th>
+                  <th class="px-4 py-3">सहायक</th>
+                  <th class="px-4 py-3 text-right">कुल</th>
+                  <th class="px-4 py-3 text-right">लंबित</th>
+                  <th class="px-4 py-3 text-right">योग्य</th>
+                  <th class="px-4 py-3 text-right">अयोग्य</th>
+                  <th class="px-4 py-3 text-right">पलायन</th>
+                  <th class="px-4 py-3 text-right">जॉब कार्ड</th>
+                  <th class="px-4 py-3 text-center">VB-G RAM G</th>
+                </tr>
+              </thead>
+              <tbody id="overview-panchayat-tbody" class="divide-y divide-stone-100">
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: PENDING LIST ==================== -->
+      <section id="panel-pending" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3">
+          <div class="flex items-center gap-2">
+            <span class="h-2.5 w-2.5 rounded-full bg-amber-500"></span>
+            <h2 class="text-sm font-extrabold text-amber-950">लंबित सत्यापन सूची (Pending)</h2>
+            <span id="pending-count-badge" class="rounded-full bg-amber-200/80 px-2.5 py-0.5 text-xs font-extrabold text-amber-950 tabular-nums">0</span>
+          </div>
+          <div id="pending-pagination-top" class="flex items-center gap-2 text-xs"></div>
+        </div>
+
+        <div id="pending-cards-container" class="space-y-3"></div>
+        <div id="pending-pagination-bottom" class="flex items-center justify-center gap-2 pt-2 text-xs"></div>
+      </section>
+
+      <!-- ==================== TAB 3: VERIFIED LIST ==================== -->
+      <section id="panel-verified" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3">
+          <div class="flex items-center gap-2">
+            <span class="h-2.5 w-2.5 rounded-full bg-emerald-600"></span>
+            <h2 class="text-sm font-extrabold text-emerald-950">सत्यापित सूची (Verified)</h2>
+            <span id="verified-count-badge" class="rounded-full bg-emerald-200/80 px-2.5 py-0.5 text-xs font-extrabold text-emerald-950 tabular-nums">0</span>
+          </div>
+
+          <!-- Verified Sub-Filters -->
+          <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold">
+            <button type="button" data-action="set-verified-subfilter" data-subfilter="ALL"
+              class="verified-sub-btn cursor-pointer rounded-full bg-stone-900 px-3 py-1 text-white">सभी</button>
+            <button type="button" data-action="set-verified-subfilter" data-subfilter="ELIGIBLE"
+              class="verified-sub-btn cursor-pointer rounded-full border border-stone-300 bg-white px-3 py-1 text-stone-700 hover:bg-stone-100">✓ योग्य</button>
+            <button type="button" data-action="set-verified-subfilter" data-subfilter="INELIGIBLE"
+              class="verified-sub-btn cursor-pointer rounded-full border border-stone-300 bg-white px-3 py-1 text-stone-700 hover:bg-stone-100">✕ अयोग्य</button>
+            <button type="button" data-action="set-verified-subfilter" data-subfilter="MIGRATED"
+              class="verified-sub-btn cursor-pointer rounded-full border border-stone-300 bg-white px-3 py-1 text-stone-700 hover:bg-stone-100">✈ अस्थाई पलायन</button>
+          </div>
+        </div>
+
+        <div id="verified-cards-container" class="space-y-3"></div>
+        <div id="verified-pagination-bottom" class="flex items-center justify-center gap-2 pt-2 text-xs"></div>
+      </section>
+
+      <!-- ==================== TAB 4: JOB CARD TABLE VIEW ==================== -->
+      <section id="panel-jctable" class="hidden space-y-3">
+        <div class="overflow-hidden rounded-2xl border border-stone-300 bg-white shadow-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-300 bg-stone-100 px-4 py-3">
+            <div>
+              <h2 class="text-sm font-extrabold text-stone-900">Update Job Card Number for New Survey</h2>
+              <p class="text-[11px] font-semibold text-emerald-800">
+                चेकबॉक्स टिक करें → नाम या जॉब कार्ड नंबर से खोजें या टाइप करें → Submit दबाएं
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="jc-dir-count-badge" class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-[11px] font-bold text-sky-900">
+                लोड किए गए जॉब कार्ड: 0
+              </span>
+              <button type="button" data-action="trigger-jc-dir-upload" data-master-only="true"
+                class="cursor-pointer rounded-xl bg-sky-700 px-3 py-1.5 text-xs font-extrabold text-white transition hover:bg-sky-800">
+                📤 जॉब कार्ड लिस्ट लोड (.html/.xlsx)
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr class="bg-[#1b5a96] text-white">
+                  <th class="border border-stone-300 px-3 py-2.5 font-bold">S. No.</th>
+                  <th class="border border-stone-300 px-3 py-2.5 font-bold">Awaasplus ID</th>
+                  <th class="border border-stone-300 px-3 py-2.5 font-bold">Name of Head of House Hold</th>
+                  <th class="border border-stone-300 px-3 py-2.5 font-bold">Father/Husband Name</th>
+                  <th class="border border-stone-300 px-3 py-2.5 text-center font-bold">Select to Edit/Enter</th>
+                  <th class="min-w-[270px] border border-stone-300 px-3 py-2.5 font-bold">Job Card Number</th>
+                  <th class="border border-stone-300 px-3 py-2.5 font-bold">Status</th>
+                  <th class="border border-stone-300 px-3 py-2.5 text-center font-bold">Action</th>
+                </tr>
+              </thead>
+              <tbody id="jc-table-tbody" class="divide-y divide-stone-200 bg-white">
+              </tbody>
+            </table>
+          </div>
+          <div id="jctable-pagination-bottom" class="flex items-center justify-center gap-2 border-t border-stone-200 bg-stone-50 py-3 text-xs"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== MODAL: MASTER SETUP (SAHAYAK / PANCHAYAT / PINS) ==================== -->
+  <div id="setup-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-stone-900/70 p-4 backdrop-blur-xs">
+    <div class="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-2xl">
+      <div class="flex items-center justify-between border-b border-stone-200 bg-stone-50 px-6 py-4">
+        <div>
+          <h3 class="text-base font-extrabold text-stone-900">⚙️ मास्टर सेटअप: सहायक, पंचायत एवं पासवर्ड PIN</h3>
+          <p class="text-xs text-stone-500">किए गए बदलाव तुरंत लोकल व Firebase लाइव डेटाबेस पर सेव होंगे</p>
+        </div>
+        <button type="button" data-action="close-setup-modal"
+          class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-stone-200/80 text-sm font-bold text-stone-700 hover:bg-stone-300">
+          ✕
+        </button>
+      </div>
+
+      <!-- Setup Sub-Tabs -->
+      <div class="flex gap-2 border-b border-stone-200 bg-white px-6 py-2.5 text-xs font-extrabold">
+        <button type="button" id="setup-subtab-sahayak" data-action="switch-setup-subtab" data-subtab="sahayak"
+          class="cursor-pointer rounded-xl bg-emerald-800 px-3.5 py-2 text-white">
+          👷 सहायक एवं PIN सेटअप
+        </button>
+        <button type="button" id="setup-subtab-panchayat" data-action="switch-setup-subtab" data-subtab="panchayat"
+          class="cursor-pointer rounded-xl bg-stone-100 px-3.5 py-2 text-stone-700 hover:bg-stone-200">
+          🏘️ पंचायत लिंक एवं ग्राम जॉब कार्ड कोड
+        </button>
+      </div>
+
+      <div id="setup-modal-body" class="flex-1 overflow-y-auto p-6">
+      </div>
+
+      <div class="flex items-center justify-end gap-2 border-t border-stone-200 bg-stone-50 px-6 py-3.5">
+        <button type="button" data-action="close-setup-modal"
+          class="min-h-10 cursor-pointer rounded-xl bg-emerald-800 px-5 text-xs font-extrabold text-white hover:bg-emerald-900">
+          पूर्ण / बंद करें
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: FIREBASE LIVE SYNC CONFIG ==================== -->
+  <div id="firebase-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-stone-900/70 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-lg overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-2xl">
+      <div class="flex items-center justify-between border-b border-stone-200 bg-stone-50 px-6 py-4">
+        <div>
+          <h3 class="text-base font-extrabold text-stone-900">🔥 Firebase Realtime Database सेटअप</h3>
+          <p class="text-xs text-stone-500">सभी सहायकों के मोबाइल पर लाइव डेटा सिंक करने के लिए</p>
+        </div>
+        <button type="button" data-action="close-firebase-modal"
+          class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-stone-200/80 text-sm font-bold text-stone-700 hover:bg-stone-300">
+          ✕
+        </button>
+      </div>
+
+      <form data-submit="save-firebase-config" class="space-y-4 p-6">
+        <div>
+          <label for="fb-config-textarea" class="mb-1.5 block text-xs font-bold text-stone-700">
+            Firebase Config JSON या databaseURL पेस्ट करें
+          </label>
+          <textarea id="fb-config-textarea" rows="6" placeholder='{"apiKey":"...","databaseURL":"https://your-project-default-rtdb.firebaseio.com","projectId":"..."}'
+            class="w-full rounded-2xl border border-stone-300 bg-stone-50 p-3 font-mono text-xs text-stone-900 focus:border-emerald-700 focus:bg-white focus:outline-none"></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <button type="button" data-action="push-all-to-firebase"
+            class="min-h-10 cursor-pointer rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100">
+            ☁️ पूरा डेटा Firebase पर भेजें
+          </button>
+
+          <div class="flex items-center gap-2">
+            <button type="button" data-action="close-firebase-modal"
+              class="min-h-10 cursor-pointer rounded-xl border border-stone-300 px-4 text-xs font-bold text-stone-700 hover:bg-stone-100">
+              रद्द करें
+            </button>
+            <button type="submit"
+              class="min-h-10 cursor-pointer rounded-xl bg-emerald-800 px-5 text-xs font-extrabold text-white hover:bg-emerald-900">
+              सेव व कनेक्ट करें
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast-box" class="pointer-events-none fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+  <!-- ==================== A4 PRINT REPORT CONTAINER ==================== -->
+  <div id="print-area" class="hidden"></div>
+
+  <!-- ==================== APPLICATION JAVASCRIPT ==================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      // -------------------- CONSTANTS & PANCHAYAT LINKS --------------------
+      const STORAGE_KEY = 'ia_survey_v4_khizarsarai_dynamic';
+      const FIREBASE_CONFIG_STORAGE_KEY = 'ia_survey_firebase_config_v1';
+      const AUTH_SESSION_KEY = 'ia_survey_auth_session_v1';
+      const DEFAULT_MASTER_PIN = '1234';
+      const DEFAULT_SAHAYAK_PIN = '1111';
+      const DEFAULT_PUBLIC_PIN = '0000';
+      const VBGRAMG_BLOCK_FALLBACK_URL = 'https://vbgramgrep.dord.gov.in/VBGRAMG/writereaddata/citizen_out/blockregpeople_0507004_2627.html';
+
+      const PANCHAYAT_VBGRAMG_MAP = {
+        'AIMA': { code: '016', hindi: 'अईमा', url: 'https://vbgramgrep.dord.gov.in/VBGRAMG/writereaddata/citizen_out/panchregpeople_0507004016_eng2627.html' },
+        'अईमा': { code: '016', hindi: 'अईमा', url: 'https://vbgramgrep.dord.gov.in/VBGRAMG/writereaddata/citizen_out/panchregpeople_0507004016_eng2627.html' },
+        'BIHTA': { code: '011', hindi: 'बिहटा', url: 'https://vbgramgrep.dord.gov.in/VBGRAMG/writereaddata/citizen_out/panchregpeople_0507004011_eng2627.html' },
+        'बिहटा': { code: '011', hindi: 'बिहटा', url: 'https://vbgramgrep.dord.gov.in/VBGRAMG/writereaddata/citizen_out/panchregpeople_0507004011_eng2627.html' },
+        'CHIRAILI': { code: '012', hindi: 'चिरैली', url: 'https://vbgramgrep.dord.gov.in/VBGRAMG/writereaddata/citizen_out/panchregpeople_0507004012_eng2627.html' },
+        'चिरैली': { code: '012', hindi: 'चिरैली', url: 'https://vbgramgrep.dord.gov.in/VBGRAMG/writereaddata/citizen_out/panchregpeople_0507004012_eng2627.html' },
+        'HATHIYAWAN': { code: '006', hindi: 'हथियावां', url: 'https://vbgramgrep.dord.gov.in/VBGRAMG/writereaddata/citizen_out/panchregpeople_0507004006_eng2627.html' },
+        'HATHIAWAN': { code: '006', hindi: 'हथियावां', url: 'https://vbgramgrep.dord.gov.in/VBGRAMG/writereaddata/citizen_out/panchregpeople_0507004006_eng2627.html' },
+        'हथियावां': { code: '006', hindi: 'हथियावां', url: 'https://vbgramgrep.dord.gov.in/VBGRAMG/writereaddata/citizen_out/panchregpeople_0507004006_eng2627.html' },
+        'HEMARA': { code: '010', hindi: 'हेमारा', url: 'https://vbgramgrep.dord.gov.in/VBGRAMG/writereaddata/citizen_out/panchregpeople_0507004010_eng2627.html' },
+        'हेमारा': { code: '010', hindi: 'हेमारा', url: 'https://vbgramgrep.dord.gov.in/VBGRAMG/writereaddata/citizen_out/panchregpeople_0507004010_eng2627.html' },
+        'HORMA': { code: '014', hindi: 'होरमा', url: 'https://vbgramgrep.dord.gov.in/VBGRAMG/writereaddata/citizen_out/panchregpeople_0507004014_eng2627.html' },
+        'होरमा': { code: '014', hindi: 'होरमा', url: 'https://vbgramgrep.dord.gov.in/VBGRAMG/writereaddata/citizen_out/panchregpeople_0507004014_eng2627.html' },
+        'JAMUAWAN': { code: '004', hindi: 'जमुआवां', url: 'https://vbgramgrep.dord.gov.in/VBGRAMG/writereaddata/citizen_out/panchregpeople_0507004004_eng2627.html' },
+        'जमुआवां': { code: '004', hindi: 'जमुआवां', url: 'https://vbgramgrep.dord.gov.in/VBGRAMG/writereaddata/citizen_out/panchregpeople_0507004004_eng2627.html' },
+        'KURWA': { code: '003', hindi: 'कुड़वा', url: 'https://vbgramgrep.dord.gov.in/VBGRAMG/writereaddata/citizen_out/panchregpeople_0507004003_eng2627.html' },
+        'कुड़वा': { code: '003', hindi: 'कुड़वा', url: 'https://vbgramgrep.dord.gov.in/VBGRAMG/writereaddata/citizen_out/panchregpeople_0507004003_eng2627.html' },
+        'KUTALUPUR': { code: '013', hindi: 'कुतलुपुर', url: 'https://vbgramgrep.dord.gov.in/VBGRAMG/writereaddata/citizen_out/panchregpeople_0507004013_eng2627.html' },
+        'कुतलुपुर': { code: '013', hindi: 'कुतलुपुर', url: 'https://vbgramgrep.dord.gov.in/VBGRAMG/writereaddata/citizen_out/panchregpeople_0507004013_eng2627.html' },
+        'NAUDIHA': { code: '002', hindi: 'नौडिहा', url: 'https://vbgramgrep.dord.gov.in/VBGRAMG/writereaddata/citizen_out/panchregpeople_0507004002_eng2627.html' },
+        'नौडिहा': { code: '002', hindi: 'नौडिहा', url: 'https://vbgramgrep.dord.gov.in/VBGRAMG/writereaddata/citizen_out/panchregpeople_0507004002_eng2627.html' },
+        'RAUNIYA': { code: '007', hindi: 'रौनिया', url: 'https://vbgramgrep.dord.gov.in/VBGRAMG/writereaddata/citizen_out/panchregpeople_0507004007_eng2627.html' },
+        'रौनिया': { code: '007', hindi: 'रौनिया', url: 'https://vbgramgrep.dord.gov.in/VBGRAMG/writereaddata/citizen_out/panchregpeople_0507004007_eng2627.html' },
+        'SARBAHDA': { code: '005', hindi: 'सरबहदा', url: 'https://vbgramgrep.dord.gov.in/VBGRAMG/writereaddata/citizen_out/panchregpeople_0507004005_eng2627.html' },
+        'सरबहदा': { code: '005', hindi: 'सरबहदा', url: 'https://vbgramgrep.dord.gov.in/VBGRAMG/writereaddata/citizen_out/panchregpeople_0507004005_eng2627.html' },
+        'SISWAR': { code: '008', hindi: 'सिसवर', url: 'https://vbgramgrep.dord.gov.in/VBGRAMG/writereaddata/citizen_out/panchregpeople_0507004008_eng2627.html' },
+        'सिसवर': { code: '008', hindi: 'सिसवर', url: 'https://vbgramgrep.dord.gov.in/VBGRAMG/writereaddata/citizen_out/panchregpeople_0507004008_eng2627.html' },
+        'UCHAULI': { code: '009', hindi: 'उचौली', url: 'https://vbgramgrep.dord.gov.in/VBGRAMG/writereaddata/citizen_out/panchregpeople_0507004009_eng2627.html' },
+        'उचौली': { code: '009', hindi: 'उचौली', url: 'https://vbgramgrep.dord.gov.in/VBGRAMG/writereaddata/citizen_out/panchregpeople_0507004009_eng2627.html' }
+      };
+
+      const ALL_14_PANCHAYATS = [
+        'AIMA', 'BIHTA', 'CHIRAILI', 'HATHIYAWAN', 'HEMARA', 'HORMA', 'JAMUAWAN',
+        'KURWA', 'KUTALUPUR', 'NAUDIHA', 'RAUNIYA', 'SARBAHDA', 'SISWAR', 'UCHAULI'
+      ];
+
+      const DEFAULT_VILLAGE_JC_PREFIXES = {
+        'HORMA::DEMA FATEHPUR': 'BH-07-004-014-04010000/',
+        'HORMA::PACHOI': 'BH-07-004-014-04010100/',
+        'KURWA::MAHUARI': 'BH-07-004-003-04004900/',
+        'KURWA::DHANSINGRA': 'BH-07-004-003-04004600/',
+        'HATHIYAWAN::HATHIYAWAN': 'BH-07-004-006-04003300/',
+        'SARBAHDA::SARBAHDA': 'BH-07-004-005-04005100/'
+      };
+
+      const DEFAULT_SAHAYAKS = [
+        { id: 'sahayak_1', name: 'सहायक 1 (अईमा / बिहटा)', pin: '1111', panchayats: ['AIMA', 'BIHTA'] },
+        { id: 'sahayak_2', name: 'सहायक 2 (चिरैली / कुतलुपुर)', pin: '1111', panchayats: ['CHIRAILI', 'KUTALUPUR'] },
+        { id: 'sahayak_3', name: 'सहायक 3 (हथियावां / रौनिया)', pin: '1111', panchayats: ['HATHIYAWAN', 'RAUNIYA'] },
+        { id: 'sahayak_4', name: 'सहायक 4 (हेमारा / होरमा / उचौली)', pin: '1111', panchayats: ['HEMARA', 'HORMA', 'UCHAULI'] },
+        { id: 'sahayak_5', name: 'सहायक 5 (जमुआवां / नौडिहा / सिसवर)', pin: '1111', panchayats: ['JAMUAWAN', 'NAUDIHA', 'SISWAR'] },
+        { id: 'sahayak_6', name: 'सहायक 6 (कुड़वा / सरबहदा)', pin: '1111', panchayats: ['KURWA', 'SARBAHDA'] }
+      ];
+
+      const REASON_PRESETS = {
+        ELIGIBLE: [
+          'स्थल पर कच्चा मकान, पात्र',
+          'झोपड़ी / खपरैल मकान, पात्र',
+          'आवासहीन परिवार, पात्र'
+        ],
+        INELIGIBLE: [
+          'पक्का मकान बना हुआ है',
+          'पूर्व में आवास योजना का लाभ प्राप्त',
+          'गाँव से पलायन / लापता (Not Found)',
+          'सरकारी नौकरी / आयकर दाता',
+          'मृतक (कोई पात्र वारिस नहीं)'
+        ],
+        MIGRATED: [
+          'रोजगार हेतु बाहर गए हैं (अस्थाई पलायन)',
+          'परिवार सहित ईंट-भट्ठा / बाहर गए हैं'
+        ]
+      };
+
+      const PAGE_SIZE = 35;
+
+      // -------------------- APPLICATION STATE --------------------
+      const state = {
+        masterPin: DEFAULT_MASTER_PIN,
+        publicPin: DEFAULT_PUBLIC_PIN,
+        auth: null, // { role: 'master' } | { role: 'sahayak', sahayakId: '...' } | { role: 'public' }
+        authTab: 'sahayak',
+        sahayaks: JSON.parse(JSON.stringify(DEFAULT_SAHAYAKS)),
+        masterPanchayats: [], // [{ name, code, url }]
+        villageJobCardPrefixes: { ...DEFAULT_VILLAGE_JC_PREFIXES },
+        vbgramgJobCardDirectory: [], // [{ jobCard, name, fatherName, panchayatCode }]
+        records: [],
+
+        // Filters & Navigation
+        activeTab: 'overview', // 'overview' | 'pending' | 'verified' | 'jctable'
+        activeSahayakId: 'ALL_MASTER',
+        activePanchayat: 'ALL',
+        activeVillage: 'ALL',
+        activeJobCardFilter: 'ALL',
+        searchQuery: '',
+        verifiedSubFilter: 'ALL',
+
+        // Pagination & Table Editing
+        pendingPage: 1,
+        verifiedPage: 1,
+        jcTablePage: 1,
+        editingJcIds: {},
+        setupSubTab: 'sahayak',
+        lastUndoRecord: null
+      };
+
+      let fbDbRef = null;
+      let fbConnected = false;
+      let fbMetaTimer = null;
+
+      // -------------------- UTILITY HELPERS --------------------
+      function esc(val) {
+        return String(val ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function normKey(str) {
+        const clean = String(str || '').trim().toUpperCase().replace(/\s+/g, ' ');
+        if (clean === 'HATHIAWAN') return 'HATHIYAWAN';
+        return clean;
+      }
+
+      function normVillageKey(village, panchayat = '') {
+        const v = String(village || '')
+          .trim()
+          .toUpperCase()
+          .replace(/[-_]+/g, ' ')
+          .replace(/\s+/g, ' ');
+        const p = normKey(panchayat);
+        if (!v) return '';
+        if (v === 'HATHIAWAN') return 'HATHIYAWAN';
+        if (p === 'HORMA') {
+          if (
+            v === 'DEMA' ||
+            v === 'DEWAN' ||
+            v === 'DEMAFATEHPUR' ||
+            v === 'DEWANFATEHPUR' ||
+            v === 'DEMA FATEPUR' ||
+            v === 'DEWAN FATEPUR' ||
+            v.startsWith('DEMA FATEH') ||
+            v.startsWith('DEWAN FATEH')
+          ) {
+            return 'DEMA FATEHPUR';
+          }
+          if (v === 'PACHOYI' || v === 'PACHHOI' || v === 'PACHOI') {
+            return 'PACHOI';
+          }
+        }
+        return v;
+      }
+
+      function normIdDigits(val) {
+        return String(val || '').replace(/[^0-9]/g, '');
+      }
+
+      function normPersonName(val) {
+        return String(val || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      }
+
+      function formatTodayDate() {
+        const d = new Date();
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const yyyy = d.getFullYear();
+        return `${dd}-${mm}-${yyyy}`;
+      }
+
+      function showToast(msg, type = 'success', undoCallback = null) {
+        const box = document.getElementById('toast-box');
+        if (!box) return;
+        const el = document.createElement('div');
+        const tone =
+          type === 'error'
+            ? 'border-rose-300 bg-rose-950 text-white'
+            : type === 'warn'
+            ? 'border-amber-300 bg-amber-950 text-white'
+            : 'border-emerald-300 bg-emerald-950 text-white';
+
+        el.className = `pointer-events-auto flex items-center gap-3 rounded-2xl border px-4 py-3 text-xs font-extrabold shadow-xl transition ${tone}`;
+        el.innerHTML = `<span>${esc(msg)}</span>`;
+
+        if (typeof undoCallback === 'function') {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'cursor-pointer rounded-lg bg-white/20 px-2.5 py-1 text-[11px] font-extrabold text-white hover:bg-white/30';
+          btn.textContent = 'Undo';
+          btn.addEventListener('click', () => {
+            undoCallback();
+            el.remove();
+          });
+          el.appendChild(btn);
+        }
+
+        box.appendChild(el);
+        setTimeout(() => {
+          if (el.parentNode) el.remove();
+        }, undoCallback ? 6500 : 3500);
+      }
+
+      function isReadOnlyUser() {
+        return state.auth?.role === 'public';
+      }
+
+      function isMasterUser() {
+        return state.auth?.role === 'master';
+      }
+
+      // -------------------- RECORD NORMALIZATION & VALIDATION --------------------
+      function normalizeStatusValue(st) {
+        const s = String(st || '').trim().toUpperCase();
+        if (s === 'ELIGIBLE' || s === 'योग्य' || s === 'YOGYA') return 'ELIGIBLE';
+        if (s === 'INELIGIBLE' || s === 'अयोग्य' || s === 'AYOGYA') return 'INELIGIBLE';
+        if (s === 'MIGRATED' || s.includes('MIGRAT') || s.includes('पलायन') || s === 'PALAYAN') return 'MIGRATED';
+        return 'PENDING';
+      }
+
+      function hasActualJobCard(rec) {
+        const jc = String(rec?.jobCard || '').trim();
+        if (!jc) return false;
+        if (/^(-+|na|n\/a|null|undefined|none|nil|0)$/i.test(jc)) return false;
+        if (jc.endsWith('-') || jc.endsWith('/')) return false;
+        return true;
+      }
+
+      function extractFirstField(raw, keys) {
+        for (const k of keys) {
+          if (raw[k] !== undefined && raw[k] !== null && String(raw[k]).trim() !== '') {
+            return String(raw[k]).trim();
+          }
+        }
+        return '';
+      }
+
+      function normalizeRecord(raw, idx = 0) {
+        if (!raw || typeof raw !== 'object') return null;
+
+        let regNo = extractFirstField(raw, [
+          'regNo', 'regno', 'rno', 'bh', 'bhId', 'bh_id', 'reg_no', 'reg', 'rid', 'regId',
+          'bid', 'benId', 'ben_id', 'beneficiaryId', 'beneficiary_id', 'aid', 'awaasId',
+          'awaasplusId', 'awaasPlusId', 'awaas_id', 'registrationNo', 'registration_no',
+          'pmayId', 'pmay_id', 'surveyId', 'r'
+        ]);
+        if (!regNo) {
+          const bhVal = Object.values(raw).find((v) => typeof v === 'string' && /^BH\d{5,}/i.test(v.trim()));
+          if (bhVal) regNo = bhVal.trim();
+        }
+        if (!regNo) {
+          const regKey = Object.keys(raw).find((k) => /(reg|bh|awaas|ben.*id|survey.*id|^rid$|^bid$)/i.test(k) && raw[k]);
+          if (regKey) regNo = String(raw[regKey]).trim();
+        }
+
+        const id = String(raw.id ?? regNo ?? `REC_${idx}`).trim();
+
+        let nameRaw = extractFirstField(raw, [
+          'name', 'nm', 'bn', 'bName', 'bname', 'benName', 'beneficiaryName',
+          'beneficiary_name', 'beneficiary', 'headName', 'head_name', 'head',
+          'hof', 'applicantName', 'applicant', 'labhuk', 'holderName', 'personName', 'n'
+        ]);
+        if (!nameRaw) {
+          const dynNameKey = Object.keys(raw).find(
+            (k) =>
+              /(^name$|ben.*name|head|hof|appl|labhuk|^nm$|^bn$)/i.test(k) &&
+              !/father|husb|panchayat|vil|gram|updated|by/i.test(k) &&
+              typeof raw[k] === 'string' &&
+              raw[k].trim() !== ''
+          );
+          if (dynNameKey) nameRaw = raw[dynNameKey].trim();
+        }
+
+        let fatherRaw = extractFirstField(raw, [
+          'fatherName', 'fn', 'fname', 'fName', 'father', 'fh', 'fhName',
+          'fatherHusband', 'father_husband', 'father_name', 'husbandName',
+          'husband_name', 'relName', 'relativeName', 'guardian', 'pita', 'f'
+        ]);
+        if (!fatherRaw) {
+          const dynFatherKey = Object.keys(raw).find(
+            (k) =>
+              /(father|husb|fath|^fn$|^fh$|rel.*name|guard|pita)/i.test(k) &&
+              typeof raw[k] === 'string' &&
+              raw[k].trim() !== ''
+          );
+          if (dynFatherKey) fatherRaw = raw[dynFatherKey].trim();
+        }
+
+        const panchayatRaw = extractFirstField(raw, [
+          'panchayat', 'gp', 'gramPanchayat', 'panchayatName', 'GP', 'Panchayat'
+        ]);
+
+        let villageRaw = extractFirstField(raw, [
+          'village', 'vil', 'vill', 'villName', 'villageName', 'gram',
+          'gramName', 'ward', 'tola', 'Village', 'VIL'
+        ]);
+        if (!villageRaw) {
+          const dynamicVilKey = Object.keys(raw).find((k) => /vil|gram|ward|tola/i.test(k) && !/panchayat/i.test(k) && raw[k]);
+          if (dynamicVilKey) villageRaw = String(raw[dynamicVilKey]).trim();
+        }
+
+        const categoryRaw = extractFirstField(raw, ['category', 'cat', 'caste', 'socialCategory', 'Category']);
+
+        let jcRaw = extractFirstField(raw, [
+          'jobCard', 'jc', 'jcn', 'jcNo', 'jc_no', 'jcNumber', 'jobcard',
+          'jobCardNo', 'job_card', 'job_card_no', 'mgnrega', 'nrega'
+        ]);
+        if (!jcRaw) {
+          const jcVal = Object.values(raw).find((v) => typeof v === 'string' && /^BH-\d{2}-\d{3}-/i.test(v.trim()));
+          if (jcVal) jcRaw = jcVal.trim();
+        }
+
+        const remarksRaw = extractFirstField(raw, ['remarks', 'reason', 'rem', 'rm', 'comment', 'tippani']);
+        const dateRaw = extractFirstField(raw, ['surveyDate', 'date', 'dt', 'verifiedDate', 'updatedDate']);
+
+        return {
+          ...raw,
+          id,
+          regNo: regNo || id,
+          name: nameRaw,
+          fatherName: fatherRaw,
+          panchayat: normKey(panchayatRaw || 'OTHER'),
+          village: villageRaw,
+          category: categoryRaw,
+          mobile: extractFirstField(raw, ['mobile', 'mob', 'phone', 'mobileNo']),
+          jobCard: jcRaw,
+          status: normalizeStatusValue(raw.status ?? raw.st ?? raw.verificationStatus ?? raw.verifyStatus),
+          remarks: remarksRaw,
+          surveyDate: dateRaw,
+          updatedBy: extractFirstField(raw, ['updatedBy', 'by', 'verifiedBy']),
+          jcUpdatedAt: extractFirstField(raw, ['jcUpdatedAt', 'jcDate']),
+          isNewEntry: Boolean(raw.isNewEntry)
+        };
+      }
+
+      function getPanchayatInfo(panchayatName) {
+        const key = normKey(panchayatName);
+        const custom = state.masterPanchayats.find((p) => normKey(p.name) === key);
+        const builtin = PANCHAYAT_VBGRAMG_MAP[key] || PANCHAYAT_VBGRAMG_MAP[panchayatName];
+        return {
+          name: key,
+          code: custom?.code || builtin?.code || '',
+          hindi: builtin?.hindi || '',
+          url: custom?.url || builtin?.url || VBGRAMG_BLOCK_FALLBACK_URL
+        };
+      }
+
+      function learnVillageJobCardPrefixes() {
+        const merged = { ...DEFAULT_VILLAGE_JC_PREFIXES, ...state.villageJobCardPrefixes };
+        const votes = {}; // { "HORMA::PACHOI": { "BH-07-004-014-04010100/": 12 } }
+
+        state.records.forEach((r) => {
+          if (!hasActualJobCard(r)) return;
+          const p = normKey(r.panchayat);
+          const v = normVillageKey(r.village, p);
+          if (!p || !v || p === 'OTHER') return;
+          const m = String(r.jobCard).trim().match(/^(BH-\d{2}-\d{3}-\d{3}-\d{8}\/)/i);
+          if (!m) return;
+          const prefix = m[1].toUpperCase();
+          const pInfo = getPanchayatInfo(p);
+          if (pInfo.code && !prefix.includes(`-${pInfo.code}-`)) return;
+
+          const composite = `${p}::${v}`;
+          if (!votes[composite]) votes[composite] = {};
+          votes[composite][prefix] = (votes[composite][prefix] || 0) + 1;
+        });
+
+        Object.entries(votes).forEach(([composite, prefixCounts]) => {
+          if (DEFAULT_VILLAGE_JC_PREFIXES[composite]) return;
+          let bestPrefix = '';
+          let bestCount = 0;
+          Object.entries(prefixCounts).forEach(([pref, cnt]) => {
+            if (cnt > bestCount) {
+              bestCount = cnt;
+              bestPrefix = pref;
+            }
+          });
+          if (bestPrefix) {
+            merged[composite] = bestPrefix;
+          }
+        });
+
+        state.villageJobCardPrefixes = merged;
+      }
+
+      function getVillagePrefix(panchayat, village) {
+        const p = normKey(panchayat);
+        const v = normVillageKey(village, p);
+        const composite = `${p}::${v}`;
+        if (state.villageJobCardPrefixes[composite]) {
+          return state.villageJobCardPrefixes[composite];
+        }
+        const pInfo = getPanchayatInfo(p);
+        if (pInfo.code) {
+          return `BH-07-004-${pInfo.code}-`;
+        }
+        return 'BH-07-004-';
+      }
+
+      function validateJobCardCode(rec) {
+        if (!hasActualJobCard(rec)) return { valid: true, message: '' };
+        const jc = String(rec.jobCard).trim().toUpperCase();
+        const p = normKey(rec.panchayat);
+        const v = normVillageKey(rec.village, p);
+        const pInfo = getPanchayatInfo(p);
+
+        const parts = jc.match(/^BH-\d{2}-\d{3}-(\d{3})-(\d{8})\//i);
+        if (!parts) return { valid: true, message: '' };
+
+        const jcPanchCode = parts[1];
+        const jcVilCode = parts[2];
+
+        if (pInfo.code && jcPanchCode !== pInfo.code) {
+          return {
+            valid: false,
+            message: `⚠️ गलत पंचायत कोड (${jcPanchCode} ≠ ${pInfo.code})`
+          };
+        }
+
+        const expectedPrefix = getVillagePrefix(p, v);
+        const expectedMatch = expectedPrefix.match(/^BH-\d{2}-\d{3}-\d{3}-(\d{8})\//i);
+        if (expectedMatch && expectedMatch[1] !== jcVilCode) {
+          // Find which village in this panchayat owns jcVilCode if known
+          let ownerVillage = '';
+          Object.entries(state.villageJobCardPrefixes).forEach(([key, pref]) => {
+            if (key.startsWith(`${p}::`) && pref.toUpperCase().includes(`-${jcVilCode}/`)) {
+              ownerVillage = key.split('::')[1];
+            }
+          });
+          return {
+            valid: false,
+            message: ownerVillage
+              ? `⚠️ गलत ग्राम कोड (${jcVilCode} — ${ownerVillage} का कोड)`
+              : `⚠️ गलत ग्राम कोड (${jcVilCode} ≠ ${expectedMatch[1]})`
+          };
+        }
+
+        return { valid: true, message: '' };
+      }
+
+      // -------------------- DEMO DATA FOR PREVIEW / EMPTY START --------------------
+      function buildDemoRecords() {
+        return [
+          {
+            id: 'BH192610336',
+            regNo: 'BH192610336',
+            name: 'Ravikant Kumar',
+            fatherName: 'Vijay Prasad',
+            panchayat: 'HATHIYAWAN',
+            village: 'Hathiawan',
+            category: 'BC',
+            jobCard: 'BH-07-004-006-04003300/1000',
+            status: 'ELIGIBLE',
+            remarks: 'स्थल पर कच्चा मकान, पात्र',
+            surveyDate: formatTodayDate(),
+            isNewEntry: true
+          },
+          {
+            id: 'BH186572744',
+            regNo: 'BH186572744',
+            name: 'Sanjeet Kumar',
+            fatherName: 'Ramanuj Paswan',
+            panchayat: 'KURWA',
+            village: 'Dhansingra',
+            category: 'SC',
+            jobCard: 'BH-07-004-003-04004600/5461',
+            status: 'ELIGIBLE',
+            remarks: 'स्थल पर कच्चा मकान, पात्र',
+            surveyDate: formatTodayDate(),
+            isNewEntry: false
+          },
+          {
+            id: 'BH201890629',
+            regNo: 'BH201890629',
+            name: 'Dani Mochi',
+            fatherName: 'Karu Mochi',
+            panchayat: 'KURWA',
+            village: 'Mahuari',
+            category: 'SC',
+            jobCard: '',
+            status: 'PENDING',
+            remarks: '',
+            surveyDate: '',
+            isNewEntry: false
+          },
+          {
+            id: 'BH201883915',
+            regNo: 'BH201883915',
+            name: 'Sunil Ravidas',
+            fatherName: 'Vigsn Das',
+            panchayat: 'HORMA',
+            village: 'Dema Fatehpur',
+            category: 'SC',
+            jobCard: '',
+            status: 'PENDING',
+            remarks: '',
+            surveyDate: '',
+            isNewEntry: false
+          },
+          {
+            id: 'BH201888730',
+            regNo: 'BH201888730',
+            name: 'Sita Devi',
+            fatherName: 'Mahesh Yadav',
+            panchayat: 'HORMA',
+            village: 'Pachoi',
+            category: 'BC',
+            jobCard: 'BH-07-004-014-04010000/204',
+            status: 'INELIGIBLE',
+            remarks: 'पक्का मकान बना हुआ है',
+            surveyDate: formatTodayDate(),
+            isNewEntry: false
+          }
+        ];
+      }
+
+      // -------------------- LOCAL STORAGE & FIREBASE SYNC --------------------
+      function saveStateToLocal() {
+        try {
+          const payload = {
+            masterPin: state.masterPin || DEFAULT_MASTER_PIN,
+            publicPin: state.publicPin || DEFAULT_PUBLIC_PIN,
+            sahayaks: state.sahayaks,
+            masterPanchayats: state.masterPanchayats,
+            villageJobCardPrefixes: state.villageJobCardPrefixes,
+            vbgramgJobCardDirectory: state.vbgramgJobCardDirectory,
+            records: state.records
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (err) {
+          console.warn('Local save error:', err);
+        }
+      }
+
+      function loadStateFromLocal() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return false;
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object') return false;
+
+          if (parsed.masterPin) state.masterPin = String(parsed.masterPin);
+          if (parsed.publicPin) state.publicPin = String(parsed.publicPin);
+          if (Array.isArray(parsed.sahayaks) && parsed.sahayaks.length > 0) {
+            state.sahayaks = parsed.sahayaks.map((s) => ({
+              ...s,
+              panchayats: Array.isArray(s.panchayats) ? s.panchayats.map(normKey) : []
+            }));
+          }
+          if (Array.isArray(parsed.masterPanchayats)) {
+            state.masterPanchayats = parsed.masterPanchayats;
+          }
+          if (parsed.villageJobCardPrefixes && typeof parsed.villageJobCardPrefixes === 'object') {
+            state.villageJobCardPrefixes = {
+              ...DEFAULT_VILLAGE_JC_PREFIXES,
+              ...parsed.villageJobCardPrefixes
+            };
+          }
+          if (Array.isArray(parsed.vbgramgJobCardDirectory)) {
+            state.vbgramgJobCardDirectory = parsed.vbgramgJobCardDirectory;
+          }
+          if (Array.isArray(parsed.records)) {
+            state.records = parsed.records
+              .map((r, i) => normalizeRecord(r, i))
+              .filter(Boolean);
+          }
+          return true;
+        } catch (err) {
+          console.warn('Local load error:', err);
+          return false;
+        }
+      }
+
+      function scheduleFirebaseMetaPush() {
+        if (!fbDbRef) return;
+        if (fbMetaTimer) clearTimeout(fbMetaTimer);
+        fbMetaTimer = setTimeout(() => {
+          try {
+            fbDbRef.child('meta').set({
+              masterPin: state.masterPin || DEFAULT_MASTER_PIN,
+              publicPin: state.publicPin || DEFAULT_PUBLIC_PIN,
+              sahayaks: state.sahayaks,
+              masterPanchayats: state.masterPanchayats,
+              villageJobCardPrefixes: state.villageJobCardPrefixes,
+              vbgramgJobCardDirectory: state.vbgramgJobCardDirectory
+            });
+          } catch (e) {
+            console.warn('Firebase meta push failed:', e);
+          }
+        }, 400);
+      }
+
+      function pushRecordToFirebase(rec) {
+        if (!fbDbRef || !rec || !rec.id) return;
+        try {
+          const safeKey = String(rec.id).replace(/[.#$\[\]\/]/g, '_');
+          fbDbRef.child('records').child(safeKey).set(rec);
+        } catch (e) {
+          console.warn('Firebase record push failed:', e);
+        }
+      }
+
+      function pushAllRecordsToFirebase() {
+        if (!fbDbRef) {
+          showToast('पहले Firebase Config कनेक्ट करें', 'warn');
+          return;
+        }
+        try {
+          const mapObj = {};
+          state.records.forEach((r) => {
+            const safeKey = String(r.id).replace(/[.#$\[\]\/]/g, '_');
+            mapObj[safeKey] = r;
+          });
+          fbDbRef.child('records').set(mapObj);
+          scheduleFirebaseMetaPush();
+          showToast(`सभी ${state.records.length} रिकॉर्ड Firebase पर सेव हो गए!`);
+        } catch (e) {
+          showToast('Firebase अपलोड में त्रुटि हुई', 'error');
+        }
+      }
+
+      function updateFirebaseBadges(connected, labelText = '') {
+        fbConnected = connected;
+        const dot = document.getElementById('fb-status-dot');
+        const txt = document.getElementById('fb-status-text');
+        const authBadge = document.getElementById('auth-fb-badge');
+        if (dot) {
+          dot.className = `h-2 w-2 rounded-full ${connected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`;
+        }
+        if (txt) {
+          txt.textContent = connected ? (labelText || 'Firebase Live') : 'Local Mode';
+        }
+        if (authBadge) {
+          authBadge.textContent = connected ? '● Firebase Live सिंक सक्रिय' : '● लोकल स्टोरेज सक्रिय';
+          authBadge.className = `font-semibold ${connected ? 'text-emerald-700' : 'text-stone-500'}`;
+        }
+      }
+
+      function initFirebaseFromConfig(cfgObj) {
+        if (!cfgObj || !cfgObj.databaseURL || typeof firebase === 'undefined') return false;
+        try {
+          const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(cfgObj);
+          const db = firebase.database(app);
+          fbDbRef = db.ref('khizarsarai_pmayg_portal');
+
+          fbDbRef.child('meta').on('value', (snap) => {
+            const meta = snap.val();
+            if (!meta) return;
+            if (meta.masterPin) state.masterPin = String(meta.masterPin);
+            if (meta.publicPin) state.publicPin = String(meta.publicPin);
+            if (Array.isArray(meta.sahayaks) && meta.sahayaks.length > 0) {
+              state.sahayaks = meta.sahayaks.map((s) => ({
+                ...s,
+                panchayats: Array.isArray(s.panchayats) ? s.panchayats.map(normKey) : []
+              }));
+            }
+            if (Array.isArray(meta.masterPanchayats)) {
+              state.masterPanchayats = meta.masterPanchayats;
+            }
+            if (meta.villageJobCardPrefixes && typeof meta.villageJobCardPrefixes === 'object') {
+              state.villageJobCardPrefixes = {
+                ...DEFAULT_VILLAGE_JC_PREFIXES,
+                ...meta.villageJobCardPrefixes
+              };
+            }
+            if (Array.isArray(meta.vbgramgJobCardDirectory)) {
+              state.vbgramgJobCardDirectory = meta.vbgramgJobCardDirectory;
+            }
+            saveStateToLocal();
+            renderAuthGate();
+            if (state.auth) renderAll();
+          });
+
+          fbDbRef.child('records').on('value', (snap) => {
+            const val = snap.val();
+            if (val && typeof val === 'object') {
+              const arr = Object.values(val)
+                .map((r, i) => normalizeRecord(r, i))
+                .filter(Boolean);
+              if (arr.length > 0) {
+                state.records = arr;
+                learnVillageJobCardPrefixes();
+                saveStateToLocal();
+                if (state.auth) renderAll();
+              }
+            }
+          });
+
+          updateFirebaseBadges(true, 'Firebase Live');
+          return true;
+        } catch (err) {
+          console.warn('Firebase init failed:', err);
+          updateFirebaseBadges(false);
+          return false;
+        }
+      }
+
+      function autoDetectFirebaseConfig() {
+        try {
+          const saved = localStorage.getItem(FIREBASE_CONFIG_STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed && parsed.databaseURL) {
+              return initFirebaseFromConfig(parsed);
+            }
+          }
+          // Auto-detect from any existing Firebase SDK localStorage entry on same domain
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith('firebase:host:')) {
+              const host = k.replace('firebase:host:', '');
+              if (host) {
+                const cfg = { databaseURL: `https://${host}` };
+                localStorage.setItem(FIREBASE_CONFIG_STORAGE_KEY, JSON.stringify(cfg));
+                return initFirebaseFromConfig(cfg);
+              }
+            }
+          }
+        } catch (e) {
+          console.warn('Auto Firebase detect error:', e);
+        }
+        return false;
+      }
+
+      // -------------------- AUTH GATE LOGIC --------------------
+      function renderAuthGate() {
+        const sSel = document.getElementById('auth-sahayak-select');
+        const sField = document.getElementById('auth-sahayak-field');
+        const pubInfo = document.getElementById('auth-public-info');
+        const pinLabel = document.getElementById('auth-pin-label');
+        const submitBtn = document.getElementById('auth-submit-btn');
+        const errEl = document.getElementById('auth-error-msg');
+
+        const isSahayak = state.authTab === 'sahayak';
+        const isMaster = state.authTab === 'master';
+        const isPublic = state.authTab === 'public';
+
+        ['sahayak', 'master', 'public'].forEach((t) => {
+          const btn = document.getElementById(`tab-btn-${t}`);
+          if (!btn) return;
+          const active = state.authTab === t;
+          btn.className = `min-h-10 cursor-pointer rounded-xl transition ${
+            active
+              ? isPublic
+                ? 'bg-sky-700 text-white shadow-sm'
+                : 'bg-emerald-800 text-white shadow-sm'
+              : 'text-stone-600 hover:bg-stone-200/70'
+          }`;
+        });
+
+        if (sField) sField.classList.toggle('hidden', !isSahayak);
+        if (sSel) {
+          sSel.required = isSahayak;
+          sSel.innerHTML = state.sahayaks
+            .map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`)
+            .join('');
+        }
+        if (pubInfo) pubInfo.classList.toggle('hidden', !isPublic);
+        if (pinLabel) {
+          pinLabel.textContent = isMaster
+            ? 'मास्टर एडमिन PIN दर्ज करें *'
+            : isPublic
+            ? 'पब्लिक व्यू PIN दर्ज करें *'
+            : 'सहायक PIN दर्ज करें *';
+        }
+        if (submitBtn) {
+          submitBtn.textContent = isPublic ? '👁️ पब्लिक व्यू लॉगिन करें →' : 'लॉगिन करें →';
+          submitBtn.className = `min-h-11 w-full cursor-pointer rounded-xl text-sm font-extrabold text-white shadow-sm transition ${
+            isPublic ? 'bg-sky-700 hover:bg-sky-800' : 'bg-emerald-800 hover:bg-emerald-900'
+          }`;
+        }
+        if (errEl) errEl.classList.add('hidden');
+      }
+
+      function applyRoleUI() {
+        const gate = document.getElementById('auth-gate');
+        const shell = document.getElementById('app-shell');
+        const roleLabel = document.getElementById('current-role-label');
+        const roBadge = document.getElementById('readonly-header-badge');
+        const subTitle = document.getElementById('header-subtitle');
+
+        if (!state.auth) {
+          if (gate) gate.classList.remove('hidden');
+          if (shell) {
+            shell.classList.add('hidden');
+            shell.classList.remove('flex');
+          }
+          renderAuthGate();
+          return;
+        }
+
+        if (gate) gate.classList.add('hidden');
+        if (shell) {
+          shell.classList.remove('hidden');
+          shell.classList.add('flex');
+        }
+
+        const masterOnlyEls = document.querySelectorAll('[data-master-only="true"]');
+        masterOnlyEls.forEach((el) => {
+          el.classList.toggle('hidden', !isMasterUser());
+        });
+
+        if (roBadge) {
+          roBadge.classList.toggle('hidden', !isReadOnlyUser());
+        }
+
+        if (roleLabel) {
+          if (state.auth.role === 'master') {
+            roleLabel.textContent = '🛡️ मास्टर एडमिन';
+          } else if (state.auth.role === 'public') {
+            roleLabel.textContent = '👁️ पब्लिक व्यू';
+          } else {
+            const s = state.sahayaks.find((x) => x.id === state.auth.sahayakId);
+            roleLabel.textContent = `👷 ${s ? s.name : 'सहायक'}`;
+          }
+        }
+
+        if (subTitle) {
+          subTitle.textContent = `प्रखंड: खिजरसराय • ${state.sahayaks.length} सहायक • 14 पंचायत • ${formatTodayDate()}`;
+        }
+
+        if (state.auth.role === 'sahayak') {
+          state.activeSahayakId = state.auth.sahayakId;
+        } else {
+          state.activeSahayakId = 'ALL_MASTER';
+        }
+      }
+
+      // -------------------- SCOPING & FILTERING --------------------
+      function getSahayakForPanchayat(panchayatName) {
+        const p = normKey(panchayatName);
+        return state.sahayaks.find((s) => Array.isArray(s.panchayats) && s.panchayats.map(normKey).includes(p)) || null;
+      }
+
+      function getBaseScopedRecords() {
+        if (state.auth?.role === 'sahayak') {
+          const s = state.sahayaks.find((x) => x.id === state.auth.sahayakId);
+          const allowed = new Set((s?.panchayats || []).map(normKey));
+          return state.records.filter((r) => allowed.has(normKey(r.panchayat)));
+        }
+        if (state.activeSahayakId && state.activeSahayakId !== 'ALL_MASTER') {
+          const s = state.sahayaks.find((x) => x.id === state.activeSahayakId);
+          const allowed = new Set((s?.panchayats || []).map(normKey));
+          return state.records.filter((r) => allowed.has(normKey(r.panchayat)));
+        }
+        return state.records;
+      }
+
+      function getFilteredRecords() {
+        const scoped = getBaseScopedRecords();
+        const q = state.searchQuery.trim().toLowerCase();
+
+        return scoped.filter((r) => {
+          if (state.activePanchayat !== 'ALL' && normKey(r.panchayat) !== normKey(state.activePanchayat)) {
+            return false;
+          }
+          if (state.activeVillage !== 'ALL' && normKey(r.village) !== normKey(state.activeVillage)) {
+            return false;
+          }
+          const hasJc = hasActualJobCard(r);
+          if (state.activeJobCardFilter === 'UPDATED' && !hasJc) return false;
+          if (state.activeJobCardFilter === 'NOT_UPDATED' && hasJc) return false;
+          if (state.activeJobCardFilter === 'NEW_ENTRY' && !r.isNewEntry) return false;
+          if (state.activeJobCardFilter === 'WRONG_CODE') {
+            if (!hasJc || validateJobCardCode(r).valid) return false;
+          }
+          if (q) {
+            const hay = `${r.name} ${r.regNo} ${r.id} ${r.fatherName} ${r.jobCard} ${r.village} ${r.panchayat}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      }
+
+      function populateFilterDropdowns() {
+        const sSel = document.getElementById('filter-sahayak');
+        const pSel = document.getElementById('filter-panchayat');
+        const vSel = document.getElementById('filter-village');
+        const jcSel = document.getElementById('filter-jobcard');
+
+        if (sSel) {
+          if (state.auth?.role === 'sahayak') {
+            const s = state.sahayaks.find((x) => x.id === state.auth.sahayakId);
+            sSel.innerHTML = `<option value="${esc(s?.id || '')}">${esc(s?.name || 'सहायक')}</option>`;
+            sSel.disabled = true;
+          } else {
+            sSel.disabled = false;
+            const opts = [`<option value="ALL_MASTER">सभी सहायक (${state.sahayaks.length})</option>`];
+            state.sahayaks.forEach((s) => {
+              opts.push(`<option value="${esc(s.id)}">${esc(s.name)}</option>`);
+            });
+            sSel.innerHTML = opts.join('');
+            sSel.value = state.activeSahayakId;
+          }
+        }
+
+        const baseScoped = getBaseScopedRecords();
+
+        if (pSel) {
+          const pCounts = {};
+          baseScoped.forEach((r) => {
+            const p = normKey(r.panchayat || 'OTHER');
+            pCounts[p] = (pCounts[p] || 0) + 1;
+          });
+          const pNames = Object.keys(pCounts).sort();
+          const pOpts = [`<option value="ALL">सभी पंचायतें (${baseScoped.length})</option>`];
+          pNames.forEach((p) => {
+            const info = getPanchayatInfo(p);
+            const label = info.hindi ? `${p} (${info.hindi}) (${pCounts[p]})` : `${p} (${pCounts[p]})`;
+            pOpts.push(`<option value="${esc(p)}">${esc(label)}</option>`);
+          });
+          pSel.innerHTML = pOpts.join('');
+          if (state.activePanchayat !== 'ALL' && !pCounts[normKey(state.activePanchayat)]) {
+            state.activePanchayat = 'ALL';
+          }
+          pSel.value = state.activePanchayat;
+        }
+
+        const pScoped = state.activePanchayat === 'ALL'
+          ? baseScoped
+          : baseScoped.filter((r) => normKey(r.panchayat) === normKey(state.activePanchayat));
+
+        if (vSel) {
+          const villageMap = new Map();
+          pScoped.forEach((r) => {
+            const rawV = String(r.village || '').trim();
+            if (!rawV) return;
+            const keyV = normKey(rawV);
+            if (!villageMap.has(keyV)) {
+              villageMap.set(keyV, { label: rawV, count: 0 });
+            }
+            villageMap.get(keyV).count += 1;
+          });
+          const vEntries = Array.from(villageMap.entries()).sort((a, b) => a[1].label.localeCompare(b[1].label));
+          const vOpts = [`<option value="ALL">सभी गाँव / वार्ड (${pScoped.length})</option>`];
+          vEntries.forEach(([keyV, obj]) => {
+            vOpts.push(`<option value="${esc(keyV)}">${esc(obj.label)} (${obj.count})</option>`);
+          });
+          vSel.innerHTML = vOpts.join('');
+          if (state.activeVillage !== 'ALL' && !villageMap.has(normKey(state.activeVillage))) {
+            state.activeVillage = 'ALL';
+          }
+          vSel.value = state.activeVillage;
+        }
+
+        const pvScoped = state.activeVillage === 'ALL'
+          ? pScoped
+          : pScoped.filter((r) => normKey(r.village) === normKey(state.activeVillage));
+
+        if (jcSel) {
+          const totalInScope = pvScoped.length;
+          const updatedCnt = pvScoped.filter((r) => hasActualJobCard(r)).length;
+          const notUpdatedCnt = totalInScope - updatedCnt;
+          const newCnt = pvScoped.filter((r) => r.isNewEntry).length;
+          const wrongCnt = pvScoped.filter((r) => hasActualJobCard(r) && !validateJobCardCode(r).valid).length;
+
+          jcSel.innerHTML = `
+            <option value="ALL">सभी लाभुक (${totalInScope})</option>
+            <option value="UPDATED">✅ जॉब कार्ड अपडेट हुआ (${updatedCnt})</option>
+            <option value="NOT_UPDATED">⏳ जॉब कार्ड अपडेट नहीं हुआ (${notUpdatedCnt})</option>
+            <option value="NEW_ENTRY">🆕 नई एंट्री / नया अपडेट (${newCnt})</option>
+            <option value="WRONG_CODE">⚠️ गलत पंचायत/ग्राम कोड (${wrongCnt})</option>
+          `;
+          jcSel.value = state.activeJobCardFilter;
+        }
+
+        const hasActiveFilter =
+          (state.auth?.role !== 'sahayak' && state.activeSahayakId !== 'ALL_MASTER') ||
+          state.activePanchayat !== 'ALL' ||
+          state.activeVillage !== 'ALL' ||
+          state.activeJobCardFilter !== 'ALL' ||
+          state.searchQuery.trim() !== '';
+
+        const resetBtn = document.getElementById('reset-filters-btn');
+        if (resetBtn) resetBtn.classList.toggle('hidden', !hasActiveFilter);
+
+        const clearSearchBtn = document.getElementById('clear-search-btn');
+        if (clearSearchBtn) clearSearchBtn.classList.toggle('hidden', state.searchQuery.trim() === '');
+
+        const isDemo = state.records.length > 0 && state.records.every((r) => ['BH192610336', 'BH186572744', 'BH201890629', 'BH201883915', 'BH201888730'].includes(r.id));
+        const demoBanner = document.getElementById('demo-mode-banner');
+        if (demoBanner) demoBanner.classList.toggle('hidden', !isDemo);
+      }
+
+      // -------------------- RENDERING: TABS, KPI, OVERVIEW --------------------
+      function renderTabNavigation() {
+        const tabs = ['overview', 'pending', 'verified', 'jctable'];
+        tabs.forEach((t) => {
+          const btn = document.getElementById(`nav-tab-${t}`);
+          const panel = document.getElementById(`panel-${t}`);
+          const active = state.activeTab === t;
+          if (btn) {
+            btn.className = `flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-xs font-extrabold transition sm:flex-initial ${
+              active
+                ? 'bg-emerald-800 text-white shadow-xs'
+                : 'text-stone-700 hover:bg-stone-100'
+            }`;
+          }
+          if (panel) {
+            panel.classList.toggle('hidden', !active);
+          }
+        });
+      }
+
+      function renderOverview(filtered) {
+        const total = filtered.length;
+        const pending = filtered.filter((r) => !r.status || r.status === 'PENDING').length;
+        const eligible = filtered.filter((r) => r.status === 'ELIGIBLE').length;
+        const ineligible = filtered.filter((r) => r.status === 'INELIGIBLE').length;
+        const migrated = filtered.filter((r) => r.status === 'MIGRATED').length;
+        const verified = eligible + ineligible + migrated;
+        const jcUpdated = filtered.filter((r) => hasActualJobCard(r)).length;
+        const pct = total > 0 ? Math.round((verified / total) * 100) : 0;
+
+        const setTxt = (id, val) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = val;
+        };
+
+        setTxt('kpi-total', total);
+        setTxt('kpi-pending', pending);
+        setTxt('kpi-verified', verified);
+        setTxt('kpi-percent', `${pct}% पूर्ण →`);
+        setTxt('kpi-eligible', eligible);
+        setTxt('kpi-ineligible', ineligible);
+        setTxt('kpi-migrated', migrated);
+        setTxt('badge-tab-pending', pending);
+        setTxt('badge-tab-verified', verified);
+        setTxt('filter-summary-pill', `कुल प्रदर्शित: ${total}`);
+        setTxt('overview-jc-summary', `जॉब कार्ड अपडेट: ${jcUpdated} / ${total}`);
+
+        const tbody = document.getElementById('overview-panchayat-tbody');
+        if (!tbody) return;
+
+        const grouped = {};
+        filtered.forEach((r) => {
+          const p = normKey(r.panchayat || 'OTHER');
+          if (!grouped[p]) {
+            grouped[p] = { total: 0, pending: 0, eligible: 0, ineligible: 0, migrated: 0, jc: 0 };
+          }
+          grouped[p].total += 1;
+          if (r.status === 'ELIGIBLE') grouped[p].eligible += 1;
+          else if (r.status === 'INELIGIBLE') grouped[p].ineligible += 1;
+          else if (r.status === 'MIGRATED') grouped[p].migrated += 1;
+          else grouped[p].pending += 1;
+          if (hasActualJobCard(r)) grouped[p].jc += 1;
+        });
+
+        const pList = Object.keys(grouped).sort();
+        if (pList.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-xs font-bold text-stone-400">कोई रिकॉर्ड नहीं मिला</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = pList.map((p) => {
+          const st = grouped[p];
+          const pInfo = getPanchayatInfo(p);
+          const sahayak = getSahayakForPanchayat(p);
+          const label = pInfo.hindi ? `${p} (${pInfo.hindi})` : p;
+          return `
+            <tr class="transition hover:bg-emerald-50/40">
+              <td class="px-4 py-3 font-extrabold text-emerald-950">
+                <button type="button" data-action="jump-panchayat" data-panchayat="${esc(p)}"
+                  class="cursor-pointer text-left underline decoration-emerald-300 underline-offset-2 hover:text-emerald-700">
+                  ${esc(label)}
+                </button>
+              </td>
+              <td class="px-4 py-3 text-stone-600">${esc(sahayak ? sahayak.name : '-')}</td>
+              <td class="px-4 py-3 text-right font-extrabold text-stone-900 tabular-nums">${st.total}</td>
+              <td class="px-4 py-3 text-right font-bold text-amber-700 tabular-nums">${st.pending}</td>
+              <td class="px-4 py-3 text-right font-bold text-emerald-700 tabular-nums">${st.eligible}</td>
+              <td class="px-4 py-3 text-right font-bold text-rose-700 tabular-nums">${st.ineligible}</td>
+              <td class="px-4 py-3 text-right font-bold text-indigo-700 tabular-nums">${st.migrated}</td>
+              <td class="px-4 py-3 text-right font-extrabold text-sky-800 tabular-nums">${st.jc}</td>
+              <td class="px-4 py-3 text-center">
+                <a href="${esc(pInfo.url)}" target="_blank" rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-emerald-900 hover:bg-emerald-100">
+                  🔗 रजिस्टर
+                </a>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // -------------------- RENDERING: CARDS (PENDING & VERIFIED) --------------------
+      function buildBeneficiaryCardHTML(rec) {
+        const readOnly = isReadOnlyUser();
+        const pInfo = getPanchayatInfo(rec.panchayat);
+        const autoPrefix = getVillagePrefix(rec.panchayat, rec.village);
+        const hasJc = hasActualJobCard(rec);
+        const jcInputVal = hasJc ? rec.jobCard : autoPrefix;
+        const codeCheck = hasJc ? validateJobCardCode(rec) : { valid: true, message: '' };
+
+        let statusBadge = `<span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-900">⏳ लंबित</span>`;
+        let borderHighlight = 'border-stone-200';
+        if (rec.status === 'ELIGIBLE') {
+          statusBadge = `<span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-900">✓ योग्य</span>`;
+          borderHighlight = 'border-emerald-200';
+        } else if (rec.status === 'INELIGIBLE') {
+          statusBadge = `<span class="rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-extrabold text-rose-900">✕ अयोग्य</span>`;
+          borderHighlight = 'border-rose-200';
+        } else if (rec.status === 'MIGRATED') {
+          statusBadge = `<span class="rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-extrabold text-indigo-900">✈ अस्थाई पलायन</span>`;
+          borderHighlight = 'border-indigo-200';
+        }
+
+        const newBadge = rec.isNewEntry
+          ? `<span class="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-extrabold text-sky-900">🆕 नई एंट्री</span>`
+          : '';
+
+        const wrongCodeBadge =
+          hasJc && !codeCheck.valid
+            ? `<span class="rounded-full border border-rose-300 bg-rose-50 px-2.5 py-0.5 text-[11px] font-extrabold text-rose-700">${esc(codeCheck.message)}</span>`
+            : '';
+
+        const actionButtonsHTML = readOnly
+          ? ''
+          : rec.status === 'PENDING'
+          ? `
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-action="verify-status" data-id="${esc(rec.id)}" data-status="ELIGIBLE"
+                class="min-h-9 cursor-pointer rounded-xl border border-emerald-300 bg-emerald-50 px-3 text-xs font-extrabold text-emerald-900 transition hover:bg-emerald-700 hover:text-white">
+                ✓ योग्य
+              </button>
+              <button type="button" data-action="verify-status" data-id="${esc(rec.id)}" data-status="INELIGIBLE"
+                class="min-h-9 cursor-pointer rounded-xl border border-rose-300 bg-rose-50 px-3 text-xs font-extrabold text-rose-900 transition hover:bg-rose-700 hover:text-white">
+                ✕ अयोग्य
+              </button>
+              <button type="button" data-action="verify-status" data-id="${esc(rec.id)}" data-status="MIGRATED"
+                class="min-h-9 cursor-pointer rounded-xl border border-indigo-300 bg-indigo-50 px-3 text-xs font-extrabold text-indigo-900 transition hover:bg-indigo-700 hover:text-white">
+                ✈ पलायन
+              </button>
+            </div>
+          `
+          : `
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-action="verify-status" data-id="${esc(rec.id)}" data-status="${esc(rec.status)}"
+                class="min-h-9 cursor-pointer rounded-xl bg-emerald-800 px-3 text-xs font-extrabold text-white transition hover:bg-emerald-900">
+                💾 टिप्पणी सेव
+              </button>
+              <button type="button" data-action="verify-status" data-id="${esc(rec.id)}" data-status="PENDING"
+                class="min-h-9 cursor-pointer rounded-xl border border-stone-300 bg-stone-50 px-3 text-xs font-bold text-stone-700 transition hover:bg-stone-200">
+                ↺ लंबित करें
+              </button>
+            </div>
+          `;
+
+        const presetPool = [
+          ...REASON_PRESETS.ELIGIBLE.slice(0, 2),
+          ...REASON_PRESETS.INELIGIBLE.slice(0, 3),
+          REASON_PRESETS.MIGRATED[0]
+        ];
+
+        const presetButtonsHTML = readOnly
+          ? ''
+          : `
+            <div class="mt-2 flex flex-wrap gap-1.5">
+              ${presetPool
+                .map(
+                  (txt) => `
+                <button type="button" data-action="fill-preset" data-id="${esc(rec.id)}" data-text="${esc(txt)}"
+                  class="cursor-pointer rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 text-[11px] font-semibold text-stone-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-950">
+                  ${esc(txt)}
+                </button>`
+                )
+                .join('')}
+            </div>
+          `;
+
+        const jcSectionHTML = readOnly
+          ? `
+            <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-stone-100 pt-2.5 text-xs">
+              <span class="font-bold text-stone-500">जॉब कार्ड नं.:</span>
+              <span class="font-mono font-extrabold text-stone-900">${esc(hasJc ? rec.jobCard : 'उपलब्ध नहीं')}</span>
+              ${wrongCodeBadge}
+            </div>
+          `
+          : `
+            <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-stone-100 pt-2.5">
+              <label for="jc-inp-${esc(rec.id)}" class="text-xs font-bold text-stone-600">जॉब कार्ड नं.:</label>
+              <input id="jc-inp-${esc(rec.id)}" type="text" value="${esc(jcInputVal)}"
+                placeholder="BH-07-004-..."
+                class="min-h-9 w-full max-w-xs rounded-xl border border-stone-300 bg-white px-3 font-mono text-xs font-extrabold text-stone-900 focus:border-emerald-700 focus:outline-none" />
+              <button type="button" data-action="save-jobcard" data-id="${esc(rec.id)}"
+                class="min-h-9 cursor-pointer rounded-xl bg-stone-900 px-3.5 text-xs font-extrabold text-white transition hover:bg-stone-800">
+                ${hasJc ? 'अपडेट करें' : 'सेव करें'}
+              </button>
+              ${
+                hasJc
+                  ? `<button type="button" data-action="clear-jobcard" data-id="${esc(rec.id)}"
+                      class="min-h-9 cursor-pointer rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-bold text-rose-700 hover:bg-rose-100">
+                      ✕ हटाएं
+                    </button>`
+                  : ''
+              }
+              <a href="${esc(pInfo.url)}" target="_blank" rel="noopener noreferrer"
+                class="inline-flex min-h-9 items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100">
+                🔗 VB-G RAM G
+              </a>
+              ${
+                !hasJc && autoPrefix.includes('/')
+                  ? `<span class="rounded-lg bg-sky-50 px-2 py-1 text-[11px] font-bold text-sky-800">ग्राम कोड ऑटो-फिल</span>`
+                  : ''
+              }
+              ${wrongCodeBadge}
+            </div>
+          `;
+
+        return `
+          <article class="rounded-3xl border ${borderHighlight} bg-white p-4 shadow-2xs transition hover:shadow-sm">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="text-sm font-extrabold text-stone-950">${esc(rec.name || 'नाम उपलब्ध नहीं')}</h3>
+                  ${rec.category ? `<span class="rounded-md bg-stone-100 px-2 py-0.5 text-[11px] font-extrabold text-stone-700">${esc(rec.category)}</span>` : ''}
+                  <span class="font-mono text-xs font-bold text-stone-500">${esc(rec.regNo)}</span>
+                  ${statusBadge}
+                  ${newBadge}
+                </div>
+                <div class="text-xs text-stone-600">
+                  पिता/पति: <strong class="font-bold text-stone-800">${esc(rec.fatherName || '-')}</strong>
+                  • <strong class="font-extrabold text-emerald-900">${esc(rec.panchayat)}</strong>
+                  ${rec.village ? `<span>(${esc(rec.village)})</span>` : ''}
+                  ${rec.surveyDate ? `<span class="text-stone-400"> • जांच: ${esc(rec.surveyDate)}</span>` : ''}
+                </div>
+              </div>
+              ${actionButtonsHTML}
+            </div>
+
+            ${
+              readOnly
+                ? rec.remarks
+                  ? `<div class="mt-2 text-xs font-semibold text-emerald-900">टिप्पणी: ${esc(rec.remarks)}</div>`
+                  : ''
+                : `
+                  <div class="mt-3">
+                    <input id="rem-inp-${esc(rec.id)}" type="text" value="${esc(rec.remarks || '')}"
+                      placeholder="सत्यापन कारण या टिप्पणी दर्ज करें..."
+                      class="min-h-9 w-full rounded-xl border border-stone-200 bg-stone-50/70 px-3 text-xs font-medium text-stone-900 focus:border-emerald-700 focus:bg-white focus:outline-none" />
+                    ${presetButtonsHTML}
+                  </div>
+                `
+            }
+
+            ${jcSectionHTML}
+          </article>
+        `;
+      }
+
+      function renderPaginationControls(containerId, currentPage, totalPages, listKey) {
+        const el = document.getElementById(containerId);
+        if (!el) return;
+        if (totalPages <= 1) {
+          el.innerHTML = '';
+          return;
+        }
+        el.innerHTML = `
+          <button type="button" data-action="page-prev" data-list="${esc(listKey)}" ${currentPage <= 1 ? 'disabled' : ''}
+            class="min-h-8 cursor-pointer rounded-lg border border-stone-300 bg-white px-3 font-bold text-stone-700 disabled:cursor-not-allowed disabled:opacity-40 hover:bg-stone-100">
+            ← पिछला
+          </button>
+          <span class="px-2 font-extrabold text-stone-700">पृष्ठ ${currentPage} / ${totalPages}</span>
+          <button type="button" data-action="page-next" data-list="${esc(listKey)}" ${currentPage >= totalPages ? 'disabled' : ''}
+            class="min-h-8 cursor-pointer rounded-lg border border-stone-300 bg-white px-3 font-bold text-stone-700 disabled:cursor-not-allowed disabled:opacity-40 hover:bg-stone-100">
+            अगला →
+          </button>
+        `;
+      }
+
+      function renderPendingAndVerified(filtered) {
+        const pendingList = filtered.filter((r) => !r.status || r.status === 'PENDING');
+        const allVerified = filtered.filter((r) => r.status && r.status !== 'PENDING');
+        const verifiedList =
+          state.verifiedSubFilter === 'ALL'
+            ? allVerified
+            : allVerified.filter((r) => r.status === state.verifiedSubFilter);
+
+        const pBadge = document.getElementById('pending-count-badge');
+        const vBadge = document.getElementById('verified-count-badge');
+        if (pBadge) pBadge.textContent = pendingList.length;
+        if (vBadge) vBadge.textContent = verifiedList.length;
+
+        const pTotalPages = Math.max(1, Math.ceil(pendingList.length / PAGE_SIZE));
+        if (state.pendingPage > pTotalPages) state.pendingPage = pTotalPages;
+        const pStart = (state.pendingPage - 1) * PAGE_SIZE;
+        const pItems = pendingList.slice(pStart, pStart + PAGE_SIZE);
+
+        const pContainer = document.getElementById('pending-cards-container');
+        if (pContainer) {
+          pContainer.innerHTML =
+            pItems.length > 0
+              ? pItems.map(buildBeneficiaryCardHTML).join('')
+              : `<div class="rounded-3xl border border-stone-200 bg-white p-10 text-center text-xs font-bold text-stone-400">इस फ़िल्टर में कोई लंबित रिकॉर्ड नहीं है</div>`;
+        }
+        renderPaginationControls('pending-pagination-top', state.pendingPage, pTotalPages, 'pending');
+        renderPaginationControls('pending-pagination-bottom', state.pendingPage, pTotalPages, 'pending');
+
+        document.querySelectorAll('.verified-sub-btn').forEach((btn) => {
+          const active = btn.dataset.subfilter === state.verifiedSubFilter;
+          btn.className = `verified-sub-btn cursor-pointer rounded-full px-3 py-1 transition ${
+            active
+              ? 'bg-stone-900 text-white'
+              : 'border border-stone-300 bg-white text-stone-700 hover:bg-stone-100'
+          }`;
+        });
+
+        const vTotalPages = Math.max(1, Math.ceil(verifiedList.length / PAGE_SIZE));
+        if (state.verifiedPage > vTotalPages) state.verifiedPage = vTotalPages;
+        const vStart = (state.verifiedPage - 1) * PAGE_SIZE;
+        const vItems = verifiedList.slice(vStart, vStart + PAGE_SIZE);
+
+        const vContainer = document.getElementById('verified-cards-container');
+        if (vContainer) {
+          vContainer.innerHTML =
+            vItems.length > 0
+              ? vItems.map(buildBeneficiaryCardHTML).join('')
+              : `<div class="rounded-3xl border border-stone-200 bg-white p-10 text-center text-xs font-bold text-stone-400">इस फ़िल्टर में कोई सत्यापित रिकॉर्ड नहीं है</div>`;
+        }
+        renderPaginationControls('verified-pagination-bottom', state.verifiedPage, vTotalPages, 'verified');
+      }
+
+      // -------------------- RENDERING: JOB CARD TABLE VIEW --------------------
+      function renderJobCardTableView() {
+        const tbody = document.getElementById('jc-table-tbody');
+        const dirBadge = document.getElementById('jc-dir-count-badge');
+        if (dirBadge) {
+          dirBadge.textContent = `लोड किए गए जॉब कार्ड: ${state.vbgramgJobCardDirectory.length}`;
+        }
+        if (!tbody) return;
+
+        const filtered = getFilteredRecords();
+        const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+        if (state.jcTablePage > totalPages) state.jcTablePage = totalPages;
+        const startIdx = (state.jcTablePage - 1) * PAGE_SIZE;
+        const pageItems = filtered.slice(startIdx, startIdx + PAGE_SIZE);
+
+        if (pageItems.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="8" class="border border-stone-300 px-4 py-8 text-center text-xs font-bold text-stone-500">
+                कोई लाभुक रिकॉर्ड नहीं मिला
+              </td>
+            </tr>
+          `;
+        } else {
+          const readOnly = isReadOnlyUser();
+          tbody.innerHTML = pageItems.map((rec, idx) => {
+            const serial = startIdx + idx + 1;
+            const isEditing = !readOnly && Boolean(state.editingJcIds[rec.id]);
+            const awaasNum = normIdDigits(rec.regNo || rec.id);
+            const pInfo = getPanchayatInfo(rec.panchayat);
+            const dirMatches = state.vbgramgJobCardDirectory.filter((d) => {
+              if (!d.panchayatCode || !pInfo.code) return true;
+              return d.panchayatCode === pInfo.code;
+            });
+
+            let statusText = 'Job card has not been verified by VB-G RAM G.';
+            let statusCls = 'text-stone-700';
+            if (hasActualJobCard(rec)) {
+              const codeCheck = validateJobCardCode(rec);
+              if (!codeCheck.valid) {
+                statusText = codeCheck.message;
+                statusCls = 'font-bold text-rose-700';
+              } else {
+                statusText = 'Job Card Verified / Updated';
+                statusCls = 'font-bold text-emerald-800';
+              }
+            }
+
+            const jcCellHTML = isEditing
+              ? `
+                <div class="relative">
+                  <input id="tbl-jc-inp-${esc(rec.id)}" type="text"
+                    value="${esc(hasActualJobCard(rec) ? rec.jobCard : getVillagePrefix(rec.panchayat, rec.village))}"
+                    data-input="filter-tbl-jc-options" data-id="${esc(rec.id)}"
+                    placeholder="Search Job Card By name or Job card Number"
+                    class="w-full rounded border border-sky-500 bg-white px-2.5 py-1.5 font-mono text-xs font-bold text-stone-900 focus:outline-none" />
+                  ${
+                    dirMatches.length > 0
+                      ? `<div id="tbl-jc-dd-${esc(rec.id)}" class="mt-1 max-h-44 overflow-y-auto rounded border border-stone-300 bg-white shadow-lg">
+                          ${dirMatches
+                            .slice(0, 40)
+                            .map(
+                              (d) => `
+                            <button type="button" data-action="pick-tbl-jc" data-id="${esc(rec.id)}" data-jc="${esc(d.jobCard)}"
+                              class="block w-full cursor-pointer border-b border-stone-100 px-2.5 py-1.5 text-left text-[11px] hover:bg-sky-600 hover:text-white">
+                              ${esc(d.jobCard)} - ${esc(d.name)} ${d.fatherName ? `- ${esc(d.fatherName)}` : ''}
+                            </button>`
+                            )
+                            .join('')}
+                        </div>`
+                      : ''
+                  }
+                </div>
+              `
+              : `<span class="font-mono text-xs font-bold text-stone-900">${esc(hasActualJobCard(rec) ? rec.jobCard : '-')}</span>`;
+
+            const actionCellHTML = readOnly
+              ? `<span class="text-[11px] font-semibold text-stone-400">Read-Only</span>`
+              : isEditing
+              ? `
+                <div class="flex items-center justify-center gap-1.5">
+                  <button type="button" data-action="submit-tbl-jc" data-id="${esc(rec.id)}"
+                    class="cursor-pointer rounded bg-[#4db8d9] px-3 py-1.5 text-xs font-bold text-white shadow-2xs hover:bg-[#3aa4c5]">
+                    Submit
+                  </button>
+                  <button type="button" data-action="cancel-tbl-jc" data-id="${esc(rec.id)}"
+                    class="cursor-pointer rounded bg-[#d9534f] px-3 py-1.5 text-xs font-bold text-white shadow-2xs hover:bg-[#c9302c]">
+                    Cancel
+                  </button>
+                </div>
+              `
+              : hasActualJobCard(rec)
+              ? `
+                <button type="button" data-action="clear-jobcard" data-id="${esc(rec.id)}"
+                  class="cursor-pointer rounded border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-100">
+                  हटाएं
+                </button>
+              `
+              : `<span class="text-[11px] text-stone-400">-</span>`;
+
+            return `
+              <tr class="hover:bg-stone-50">
+                <td class="border border-stone-300 px-3 py-2 font-semibold text-stone-700">${serial}</td>
+                <td class="border border-stone-300 px-3 py-2 font-mono font-bold text-stone-800">${esc(awaasNum || rec.regNo)}</td>
+                <td class="border border-stone-300 px-3 py-2 font-bold text-stone-900">${esc(rec.name || '-')}</td>
+                <td class="border border-stone-300 px-3 py-2 text-stone-700">${esc(rec.fatherName || '-')}</td>
+                <td class="border border-stone-300 px-3 py-2 text-center">
+                  <input type="checkbox" data-change="toggle-tbl-edit" data-id="${esc(rec.id)}"
+                    ${isEditing ? 'checked' : ''} ${readOnly ? 'disabled' : ''}
+                    class="h-4 w-4 cursor-pointer accent-sky-700" />
+                </td>
+                <td class="border border-stone-300 px-3 py-2 align-top">${jcCellHTML}</td>
+                <td class="border border-stone-300 px-3 py-2 ${statusCls}">${esc(statusText)}</td>
+                <td class="border border-stone-300 px-3 py-2 text-center">${actionCellHTML}</td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        renderPaginationControls('jctable-pagination-bottom', state.jcTablePage, totalPages, 'jctable');
+      }
+
+      // -------------------- MASTER SETUP MODAL RENDERING --------------------
+      function renderSetupModalBody() {
+        const bodyEl = document.getElementById('setup-modal-body');
+        if (!bodyEl) return;
+
+        ['sahayak', 'panchayat'].forEach((t) => {
+          const btn = document.getElementById(`setup-subtab-${t}`);
+          if (!btn) return;
+          const active = state.setupSubTab === t;
+          btn.className = `cursor-pointer rounded-xl px-3.5 py-2 transition ${
+            active ? 'bg-emerald-800 text-white' : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+          }`;
+        });
+
+        if (state.setupSubTab === 'sahayak') {
+          bodyEl.innerHTML = `
+            <div class="space-y-5">
+              <!-- Global Master & Public PINs -->
+              <div class="grid grid-cols-1 gap-4 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 sm:grid-cols-2">
+                <div>
+                  <label class="block text-xs font-extrabold text-emerald-950">🛡️ मास्टर एडमिन PIN</label>
+                  <p class="text-[11px] text-emerald-800">बदलते ही सभी डिवाइस पर लागू होगा</p>
+                  <input type="text" value="${esc(state.masterPin)}" data-change="update-master-pin"
+                    class="mt-2 min-h-10 w-full rounded-xl border border-emerald-300 bg-white px-3 font-mono text-sm font-extrabold text-stone-900 focus:border-emerald-700 focus:outline-none" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-extrabold text-sky-950">👁️ पब्लिक व्यू PIN</label>
+                  <p class="text-[11px] text-sky-800">पब्लिक लॉगिन पासवर्ड यहाँ से बदलें</p>
+                  <input type="text" value="${esc(state.publicPin)}" data-change="update-public-pin"
+                    class="mt-2 min-h-10 w-full rounded-xl border border-sky-300 bg-white px-3 font-mono text-sm font-extrabold text-stone-900 focus:border-sky-700 focus:outline-none" />
+                </div>
+              </div>
+
+              <!-- Sahayaks List -->
+              <div class="space-y-3">
+                <h4 class="text-xs font-extrabold text-stone-700 uppercase">सहायकों के नाम, PIN व आवंटित पंचायतें</h4>
+                ${state.sahayaks
+                  .map(
+                    (s) => `
+                  <div class="rounded-2xl border border-stone-200 bg-stone-50/70 p-4 space-y-3">
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <div class="sm:col-span-2">
+                        <label class="mb-1 block text-[11px] font-bold text-stone-500">सहायक का नाम</label>
+                        <input type="text" value="${esc(s.name)}" data-change="update-sahayak-name" data-sid="${esc(s.id)}"
+                          class="min-h-9 w-full rounded-xl border border-stone-300 bg-white px-3 text-xs font-bold text-stone-900" />
+                      </div>
+                      <div>
+                        <label class="mb-1 block text-[11px] font-bold text-stone-500">सहायक PIN</label>
+                        <input type="text" value="${esc(s.pin)}" data-change="update-sahayak-pin" data-sid="${esc(s.id)}"
+                          class="min-h-9 w-full rounded-xl border border-stone-300 bg-white px-3 font-mono text-xs font-extrabold text-stone-900" />
+                      </div>
+                    </div>
+                    <div>
+                      <div class="mb-1.5 text-[11px] font-bold text-stone-500">आवंटित पंचायतें:</div>
+                      <div class="flex flex-wrap gap-1.5">
+                        ${ALL_14_PANCHAYATS.map((p) => {
+                          const checked = (s.panchayats || []).map(normKey).includes(p);
+                          return `
+                            <label class="inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold ${
+                              checked
+                                ? 'border-emerald-300 bg-emerald-100 text-emerald-950'
+                                : 'border-stone-200 bg-white text-stone-600'
+                            }">
+                              <input type="checkbox" data-change="toggle-sahayak-panchayat" data-sid="${esc(s.id)}" data-panchayat="${esc(p)}"
+                                ${checked ? 'checked' : ''} class="accent-emerald-700" />
+                              <span>${esc(p)}</span>
+                            </label>
+                          `;
+                        }).join('')}
+                      </div>
+                    </div>
+                  </div>
+                `
+                  )
+                  .join('')}
+              </div>
+            </div>
+          `;
+        } else {
+          const villageKeys = Object.keys(state.villageJobCardPrefixes).sort();
+          bodyEl.innerHTML = `
+            <div class="space-y-6">
+              <!-- Village Job Card Prefixes -->
+              <div class="space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h4 class="text-xs font-extrabold text-stone-800 uppercase">🏘️ ग्रामवार 8-अंकीय जॉब कार्ड प्रीफ़िक्स</h4>
+                    <p class="text-[11px] text-stone-500">जैसे HORMA::DEMA FATEHPUR → BH-07-004-014-04010000/</p>
+                  </div>
+                </div>
+                <div class="space-y-2">
+                  ${villageKeys
+                    .map(
+                      (vk) => `
+                    <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2">
+                      <span class="text-xs font-extrabold text-stone-800">${esc(vk)}</span>
+                      <input type="text" value="${esc(state.villageJobCardPrefixes[vk])}"
+                        data-change="update-village-prefix" data-vkey="${esc(vk)}"
+                        class="min-h-8 w-64 rounded-lg border border-stone-300 bg-white px-2.5 font-mono text-xs font-bold text-stone-900" />
+                    </div>
+                  `
+                    )
+                    .join('')}
+                </div>
+              </div>
+
+              <!-- Panchayat VB-G RAM G Links -->
+              <div class="space-y-3 border-t border-stone-200 pt-4">
+                <h4 class="text-xs font-extrabold text-stone-800 uppercase">🔗 पंचायतवार VB-G RAM G रजिस्टर लिंक</h4>
+                <div class="space-y-2.5">
+                  ${ALL_14_PANCHAYATS.map((p) => {
+                    const info = getPanchayatInfo(p);
+                    return `
+                      <div class="rounded-xl border border-stone-200 bg-stone-50/70 p-3">
+                        <div class="mb-1 flex items-center justify-between text-xs font-extrabold text-emerald-950">
+                          <span>${esc(p)} ${info.hindi ? `(${esc(info.hindi)})` : ''}</span>
+                          <span class="font-mono text-[11px] text-stone-500">कोड: ${esc(info.code || '-')}</span>
+                        </div>
+                        <input type="text" value="${esc(info.url)}"
+                          data-change="update-panchayat-url" data-panchayat="${esc(p)}"
+                          class="min-h-8 w-full rounded-lg border border-stone-300 bg-white px-2.5 text-[11px] text-stone-800" />
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      // -------------------- MASTER RENDER ORCHESTRATOR --------------------
+      function renderAll() {
+        applyRoleUI();
+        if (!state.auth) return;
+        populateFilterDropdowns();
+        renderTabNavigation();
+        const filtered = getFilteredRecords();
+        renderOverview(filtered);
+        renderPendingAndVerified(filtered);
+        renderJobCardTableView();
+      }
+
+      // -------------------- EXPORT & IMPORT HANDLERS --------------------
+      function exportExcelSheet(rows, filenamePrefix) {
+        if (typeof XLSX === 'undefined') {
+          showToast('XLSX लाइब्रेरी लोड नहीं हुई है', 'error');
+          return;
+        }
+        const statusMap = {
+          ELIGIBLE: 'योग्य (Eligible)',
+          INELIGIBLE: 'अयोग्य (Ineligible)',
+          MIGRATED: 'अस्थाई पलायन (Migrated)',
+          PENDING: 'लंबित (Pending)'
+        };
+        const data = rows.map((r, i) => ({
+          'S. No.': i + 1,
+          'Registration No.': r.regNo || r.id,
+          'Beneficiary Name': r.name || '',
+          'Father/Husband Name': r.fatherName || '',
+          'Panchayat': r.panchayat || '',
+          'Village': r.village || '',
+          'Category': r.category || '',
+          'Job Card Number': hasActualJobCard(r) ? r.jobCard : '',
+          'Job Card Status': hasActualJobCard(r) ? 'Updated' : 'Pending',
+          'Verification Status': statusMap[r.status] || 'लंबित (Pending)',
+          'Remarks': r.remarks || '',
+          'Survey Date': r.surveyDate || '',
+          'Entry_Type': r.isNewEntry ? 'नई एंट्री / नया अपडेट' : 'पुरानी सूची'
+        }));
+
+        const ws = XLSX.utils.json_to_sheet(data);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'PMAYG_Survey');
+        XLSX.writeFile(wb, `${filenamePrefix}_${formatTodayDate()}.xlsx`);
+        showToast(`${data.length} रिकॉर्ड Excel (.xlsx) में डाउनलोड हो गए!`);
+      }
+
+      function exportAwaasJsonCsv(rows) {
+        const eligibleForExport = rows.filter((r) => hasActualJobCard(r));
+        const target = eligibleForExport.length > 0 ? eligibleForExport : rows;
+
+        const csvLines = [
+          'S. No.,Awaasplus ID,Beneficiary Name (Optional),Job Card Number,Auto JSON Code (Copy This),Status'
+        ];
+
+        target.forEach((r, idx) => {
+          const cleanId = normIdDigits(r.regNo || r.id) || String(r.regNo || r.id).trim();
+          const cleanName = String(r.name || '').replace(/"/g, '""');
+          const cleanJc = hasActualJobCard(r) ? String(r.jobCard).trim() : '';
+          const jsonSnippet = `{ id: "${cleanId}", jobcard: "${cleanJc}" },`;
+          csvLines.push(
+            `${idx + 1},"${cleanId}","${cleanName}","${cleanJc}","${jsonSnippet.replace(/"/g, '""')}",Ready`
+          );
+        });
+
+        const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `AwaasPlus_JobCard_JSON_${formatTodayDate()}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast(`${target.length} रिकॉर्ड Awaas+ JSON CSV में डाउनलोड हो गए!`);
+      }
+
+      function printA4Report() {
+        const rows = getFilteredRecords();
+        const printEl = document.getElementById('print-area');
+        if (!printEl) return;
+
+        const total = rows.length;
+        const eligible = rows.filter((r) => r.status === 'ELIGIBLE').length;
+        const ineligible = rows.filter((r) => r.status === 'INELIGIBLE').length;
+        const migrated = rows.filter((r) => r.status === 'MIGRATED').length;
+        const pending = rows.filter((r) => !r.status || r.status === 'PENDING').length;
+        const verified = eligible + ineligible + migrated;
+
+        const sahayakText =
+          state.activeSahayakId === 'ALL_MASTER'
+            ? `सभी ${state.sahayaks.length} सहायक`
+            : state.sahayaks.find((s) => s.id === state.activeSahayakId)?.name || '-';
+        const panchayatText =
+          state.activePanchayat === 'ALL' ? 'सभी 14 पंचायतें' : state.activePanchayat;
+
+        const statusHindi = {
+          ELIGIBLE: 'योग्य',
+          INELIGIBLE: 'अयोग्य',
+          MIGRATED: 'अस्थाई पलायन',
+          PENDING: 'लंबित'
+        };
+
+        const tableRowsHTML = rows
+          .map((r, idx) => {
+            const cleanRemarks = String(r.remarks || '')
+              .replace(/\(अपडेट:.*?\)/g, '')
+              .trim();
+            return `
+              <tr>
+                <td style="border:1px solid #222;padding:4px 5px;">${idx + 1}</td>
+                <td style="border:1px solid #222;padding:4px 5px;font-family:monospace;">${esc(r.regNo)}</td>
+                <td style="border:1px solid #222;padding:4px 5px;font-weight:700;">${esc(r.name || '-')}</td>
+                <td style="border:1px solid #222;padding:4px 5px;">${esc(r.fatherName || '-')}</td>
+                <td style="border:1px solid #222;padding:4px 5px;">${esc(r.panchayat)}${r.village ? ` / ${esc(r.village)}` : ''}</td>
+                <td style="border:1px solid #222;padding:4px 5px;text-align:center;">${esc(r.category || '-')}</td>
+                <td style="border:1px solid #222;padding:4px 6px;font-family:monospace;white-space:nowrap;">${esc(hasActualJobCard(r) ? r.jobCard : '-')}</td>
+                <td style="border:1px solid #222;padding:4px 5px;font-weight:700;">${esc(statusHindi[r.status] || 'लंबित')}</td>
+                <td style="border:1px solid #222;padding:4px 5px;">${esc(cleanRemarks || '-')}</td>
+                <td style="border:1px solid #222;padding:4px 5px;white-space:nowrap;">${esc(r.surveyDate || '-')}</td>
+              </tr>
+            `;
+          })
+          .join('');
+
+        printEl.innerHTML = `
+          <div style="font-family:'Noto Sans Devanagari',sans-serif;color:#000;">
+            <div style="border:1.5px solid #000;padding:8px 12px;text-align:center;">
+              <div style="font-size:16px;font-weight:800;">प्रधानमंत्री आवास योजना - ग्रामीण — स्थल सत्यापन प्रतिवेदन (A4)</div>
+              <div style="font-size:11px;margin-top:2px;">जिला: गया • प्रखंड: खिजरसराय • दिनांक: ${esc(formatTodayDate())}</div>
+              <div style="margin-top:6px;border-top:1px solid #000;padding-top:5px;display:flex;justify-content:space-between;font-size:11px;">
+                <span>सहायक: <strong>${esc(sahayakText)}</strong></span>
+                <span>पंचायत: <strong>${esc(panchayatText)}</strong></span>
+                <span>प्रदर्शित प्रविष्टियां: <strong>${total}</strong></span>
+              </div>
+            </div>
+
+            <div style="border:1px solid #000;border-top:none;padding:6px 12px;display:flex;justify-content:space-between;font-size:11px;font-weight:700;">
+              <span>कुल सर्वे: ${total}</span>
+              <span>कुल जांच: ${verified}</span>
+              <span>योग्य: ${eligible}</span>
+              <span>अयोग्य: ${ineligible}</span>
+              <span>अस्थाई पलायन: ${migrated}</span>
+              <span>लंबित: ${pending}</span>
+            </div>
+
+            <table style="width:100%;border-collapse:collapse;margin-top:8px;font-size:10px;">
+              <thead>
+                <tr style="background:#f3f4f6;">
+                  <th style="border:1px solid #222;padding:5px;width:4%;">क्र.</th>
+                  <th style="border:1px solid #222;padding:5px;width:10%;">पंजीकरण सं.</th>
+                  <th style="border:1px solid #222;padding:5px;width:12%;">लाभुक का नाम</th>
+                  <th style="border:1px solid #222;padding:5px;width:11%;">पिता / पति का नाम</th>
+                  <th style="border:1px solid #222;padding:5px;width:12%;">पंचायत / ग्राम-वार्ड</th>
+                  <th style="border:1px solid #222;padding:5px;width:5%;">कोटि</th>
+                  <th style="border:1px solid #222;padding:5px;width:18%;white-space:nowrap;">जॉब कार्ड नं.</th>
+                  <th style="border:1px solid #222;padding:5px;width:7%;">स्थिति</th>
+                  <th style="border:1px solid #222;padding:5px;width:13%;">कारण / टिप्पणी</th>
+                  <th style="border:1px solid #222;padding:5px;width:8%;">जांच तिथि</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${tableRowsHTML}
+              </tbody>
+            </table>
+
+            <div style="margin-top:68px;display:flex;justify-content:space-between;padding:0 20px;font-size:11px;font-weight:700;">
+              <div style="border-top:1.5px solid #000;padding-top:5px;min-width:210px;text-align:center;">
+                हस्ताक्षर: ग्रामीण आवास सहायक (प्रखंड प्रभारी)
+              </div>
+              <div style="border-top:1.5px solid #000;padding-top:5px;min-width:210px;text-align:center;">
+                ग्रामीण आवास पर्यवेक्षक
+              </div>
+              <div style="border-top:1.5px solid #000;padding-top:5px;min-width:210px;text-align:center;">
+                प्रखंड विकास पदाधिकारी, खिजरसराय
+              </div>
+            </div>
+          </div>
+        `;
+
+        printEl.classList.remove('hidden');
+        setTimeout(() => {
+          window.print();
+          printEl.classList.add('hidden');
+        }, 120);
+      }
+
+      async function handleExcelImportFile(file) {
+        if (!file || typeof XLSX === 'undefined') return;
+        try {
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: 'array' });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+          if (!rows.length) {
+            showToast('फ़ाइल में कोई डेटा नहीं मिला', 'warn');
+            return;
+          }
+
+          const byReg = new Map();
+          state.records.forEach((r) => {
+            byReg.set(normIdDigits(r.regNo || r.id) || normKey(r.id), r);
+          });
+
+          let added = 0;
+          let updated = 0;
+
+          rows.forEach((rawRow, i) => {
+            const norm = normalizeRecord(rawRow, i);
+            if (!norm || (!norm.name && !norm.regNo)) return;
+            const lookupKey = normIdDigits(norm.regNo || norm.id) || normKey(norm.id);
+            const existing = byReg.get(lookupKey);
+
+            if (existing) {
+              if (norm.name) existing.name = norm.name;
+              if (norm.fatherName) existing.fatherName = norm.fatherName;
+              if (norm.panchayat && norm.panchayat !== 'OTHER') existing.panchayat = norm.panchayat;
+              if (norm.village) existing.village = norm.village;
+              if (norm.category) existing.category = norm.category;
+              if (hasActualJobCard(norm)) {
+                existing.jobCard = norm.jobCard;
+                existing.isNewEntry = true;
+              }
+              updated += 1;
+            } else {
+              norm.isNewEntry = true;
+              state.records.push(norm);
+              byReg.set(lookupKey, norm);
+              added += 1;
+            }
+          });
+
+          learnVillageJobCardPrefixes();
+          saveStateToLocal();
+          if (fbDbRef) pushAllRecordsToFirebase();
+          renderAll();
+          showToast(`Excel अपलोड पूर्ण: ${added} नए जुड़े, ${updated} अपडेट हुए!`);
+        } catch (err) {
+          console.error(err);
+          showToast('Excel पढ़ने में त्रुटि हुई', 'error');
+        }
+      }
+
+      async function handleJobCardByIdFile(file) {
+        if (!file || typeof XLSX === 'undefined') return;
+        try {
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: 'array' });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+
+          const idMap = new Map();
+          state.records.forEach((r) => {
+            const d1 = normIdDigits(r.regNo);
+            const d2 = normIdDigits(r.id);
+            if (d1) idMap.set(d1, r);
+            if (d2) idMap.set(d2, r);
+          });
+
+          let matched = 0;
+          rows.forEach((raw) => {
+            const idVal = extractFirstField(raw, [
+              'Beneficiary ID', 'Awaasplus ID', 'Awaas+ ID', 'Registration ID', 'Registration No.',
+              'regNo', 'id', 'ID', 'BH ID', 'awaasId', 'benId'
+            ]);
+            const jcVal = extractFirstField(raw, [
+              'Job Card', 'Job Card Number', 'Job Card No', 'jobCard', 'jc', 'JobCard'
+            ]);
+            const digits = normIdDigits(idVal);
+            if (!digits || !jcVal) return;
+
+            const target = idMap.get(digits);
+            if (target) {
+              target.jobCard = jcVal.trim();
+              target.isNewEntry = true;
+              target.jcUpdatedAt = formatTodayDate();
+              pushRecordToFirebase(target);
+              matched += 1;
+            }
+          });
+
+          learnVillageJobCardPrefixes();
+          saveStateToLocal();
+          renderAll();
+          showToast(`Beneficiary ID से ${matched} लाभुकों के जॉब कार्ड अपडेट हो गए!`);
+        } catch (err) {
+          console.error(err);
+          showToast('फ़ाइल प्रोसेस करने में त्रुटि हुई', 'error');
+        }
+      }
+
+      async function handleJobCardDirectoryFiles(fileList) {
+        if (!fileList || !fileList.length) return;
+        const newEntries = [];
+
+        for (const file of fileList) {
+          try {
+            if (/\.html?$/i.test(file.name)) {
+              const htmlText = await file.text();
+              const doc = new DOMParser().parseFromString(htmlText, 'text/html');
+              const trs = Array.from(doc.querySelectorAll('table tr'));
+              trs.forEach((tr) => {
+                const cells = Array.from(tr.querySelectorAll('td, th')).map((td) => td.textContent.trim().replace(/\s+/g, ' '));
+                const jcCell = cells.find((c) => /^BH-\d{2}-\d{3}-\d{3}-\d{8}\/\d+/i.test(c));
+                if (jcCell) {
+                  const jcIdx = cells.indexOf(jcCell);
+                  const nameCell = cells[jcIdx + 1] || '';
+                  const fatherCell = cells[jcIdx + 2] || '';
+                  const pMatch = jcCell.match(/^BH-\d{2}-\d{3}-(\d{3})-/i);
+                  newEntries.push({
+                    jobCard: jcCell,
+                    name: nameCell,
+                    fatherName: fatherCell,
+                    panchayatCode: pMatch ? pMatch[1] : ''
+                  });
+                }
+              });
+            } else if (typeof XLSX !== 'undefined') {
+              const buf = await file.arrayBuffer();
+              const wb = XLSX.read(buf, { type: 'array' });
+              const sheet = wb.Sheets[wb.SheetNames[0]];
+              const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+              rows.forEach((raw) => {
+                const jc = extractFirstField(raw, ['Job Card', 'Job Card Number', 'jobCard', 'jc']) ||
+                  Object.values(raw).find((v) => typeof v === 'string' && /^BH-\d{2}-\d{3}-/i.test(v.trim()));
+                if (jc) {
+                  const pMatch = String(jc).match(/^BH-\d{2}-\d{3}-(\d{3})-/i);
+                  newEntries.push({
+                    jobCard: String(jc).trim(),
+                    name: extractFirstField(raw, ['Name', 'Beneficiary Name', 'Head Name', 'name']),
+                    fatherName: extractFirstField(raw, ['Father Name', 'Father/Husband Name', 'fatherName']),
+                    panchayatCode: pMatch ? pMatch[1] : ''
+                  });
+                }
+              });
+            }
+          } catch (e) {
+            console.warn('Directory file parse error:', file.name, e);
+          }
+        }
+
+        if (newEntries.length > 0) {
+          const dedup = new Map();
+          state.vbgramgJobCardDirectory.forEach((d) => dedup.set(d.jobCard, d));
+          newEntries.forEach((d) => dedup.set(d.jobCard, d));
+          state.vbgramgJobCardDirectory = Array.from(dedup.values());
+          saveStateToLocal();
+          scheduleFirebaseMetaPush();
+          renderJobCardTableView();
+          showToast(`${newEntries.length} जॉब कार्ड ड्रॉपडाउन सूची में लोड हो गए!`);
+        } else {
+          showToast('फ़ाइल में कोई वैध जॉब कार्ड नंबर नहीं मिला', 'warn');
+        }
+      }
+
+      function downloadSampleCsv() {
+        const lines = [
+          'Registration No.,Beneficiary Name,Father/Husband Name,Panchayat,Village,Category,Job Card Number',
+          'BH201890629,Dani Mochi,Karu Mochi,KURWA,Mahuari,SC,BH-07-004-003-04004900/1201',
+          'BH201883915,Sunil Ravidas,Vigsn Das,HORMA,Dema Fatehpur,SC,BH-07-004-014-04010000/305'
+        ];
+        const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Khizarsarai_PMAYG_Sample_Format.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      // -------------------- CENTRAL EVENT DELEGATION --------------------
+      function setupEventListeners() {
+        // Click Actions
+        document.addEventListener('click', (e) => {
+          const target = e.target.closest('[data-action]');
+          if (!target) {
+            // Close export menu if clicked outside
+            const menu = document.getElementById('export-dropdown-menu');
+            if (menu && !menu.classList.contains('hidden') && !e.target.closest('.relative')) {
+              menu.classList.add('hidden');
+            }
+            return;
+          }
+
+          const action = target.dataset.action;
+
+          if (action === 'switch-auth-tab') {
+            state.authTab = target.dataset.authTab || 'sahayak';
+            renderAuthGate();
+            const pinInp = document.getElementById('auth-pin-input');
+            if (pinInp) {
+              pinInp.value = '';
+              pinInp.focus();
+            }
+            return;
+          }
+
+          if (action === 'logout') {
+            state.auth = null;
+            localStorage.removeItem(AUTH_SESSION_KEY);
+            applyRoleUI();
+            return;
+          }
+
+          if (action === 'toggle-export-menu') {
+            const menu = document.getElementById('export-dropdown-menu');
+            if (menu) menu.classList.toggle('hidden');
+            return;
+          }
+
+          if (action === 'switch-main-tab') {
+            state.activeTab = target.dataset.tab || 'overview';
+            renderTabNavigation();
+            return;
+          }
+
+          if (action === 'kpi-jump') {
+            const kpi = target.dataset.kpi;
+            if (kpi === 'PENDING') {
+              state.activeTab = 'pending';
+            } else if (kpi === 'VERIFIED') {
+              state.activeTab = 'verified';
+              state.verifiedSubFilter = 'ALL';
+            } else if (['ELIGIBLE', 'INELIGIBLE', 'MIGRATED'].includes(kpi)) {
+              state.activeTab = 'verified';
+              state.verifiedSubFilter = kpi;
+            } else {
+              state.activeTab = 'pending';
+            }
+            renderAll();
+            return;
+          }
+
+          if (action === 'jump-panchayat') {
+            state.activePanchayat = target.dataset.panchayat || 'ALL';
+            state.activeVillage = 'ALL';
+            state.pendingPage = 1;
+            state.verifiedPage = 1;
+            state.jcTablePage = 1;
+            state.activeTab = 'pending';
+            renderAll();
+            return;
+          }
+
+          if (action === 'set-verified-subfilter') {
+            state.verifiedSubFilter = target.dataset.subfilter || 'ALL';
+            state.verifiedPage = 1;
+            renderPendingAndVerified(getFilteredRecords());
+            return;
+          }
+
+          if (action === 'clear-search') {
+            state.searchQuery = '';
+            const inp = document.getElementById('filter-search');
+            if (inp) inp.value = '';
+            renderAll();
+            return;
+          }
+
+          if (action === 'reset-filters') {
+            if (state.auth?.role !== 'sahayak') state.activeSahayakId = 'ALL_MASTER';
+            state.activePanchayat = 'ALL';
+            state.activeVillage = 'ALL';
+            state.activeJobCardFilter = 'ALL';
+            state.searchQuery = '';
+            const inp = document.getElementById('filter-search');
+            if (inp) inp.value = '';
+            state.pendingPage = 1;
+            state.verifiedPage = 1;
+            state.jcTablePage = 1;
+            renderAll();
+            return;
+          }
+
+          if (action === 'clear-demo-data') {
+            state.records = [];
+            saveStateToLocal();
+            renderAll();
+            showToast('डेमो डेटा हटा दिया गया। अब अपना Excel अपलोड करें या Firebase कनेक्ट करें।');
+            return;
+          }
+
+          if (action === 'fill-preset') {
+            const id = target.dataset.id;
+            const txt = target.dataset.text || '';
+            const inp = document.getElementById(`rem-inp-${id}`);
+            if (inp) {
+              inp.value = txt;
+              inp.focus();
+            }
+            return;
+          }
+
+          if (action === 'verify-status') {
+            if (isReadOnlyUser()) return;
+            const id = target.dataset.id;
+            const newStatus = target.dataset.status;
+            const rec = state.records.find((r) => String(r.id) === String(id));
+            if (!rec) return;
+
+            const remInp = document.getElementById(`rem-inp-${id}`);
+            if (remInp) rec.remarks = remInp.value.trim();
+            rec.status = newStatus;
+            rec.surveyDate = newStatus === 'PENDING' ? '' : formatTodayDate();
+            rec.updatedBy = state.auth?.role === 'master' ? 'मास्टर एडमिन' : 'सहायक';
+
+            saveStateToLocal();
+            pushRecordToFirebase(rec);
+            renderAll();
+            showToast(newStatus === 'PENDING' ? 'लंबित सूची में वापस भेजा गया' : 'सत्यापन स्थिति सेव हो गई!');
+            return;
+          }
+
+          if (action === 'save-jobcard') {
+            if (isReadOnlyUser()) return;
+            const id = target.dataset.id;
+            const rec = state.records.find((r) => String(r.id) === String(id));
+            const inp = document.getElementById(`jc-inp-${id}`);
+            if (!rec || !inp) return;
+
+            const val = inp.value.trim();
+            rec.jobCard = val;
+            rec.isNewEntry = true;
+            rec.jcUpdatedAt = formatTodayDate();
+
+            learnVillageJobCardPrefixes();
+            saveStateToLocal();
+            pushRecordToFirebase(rec);
+            renderAll();
+            showToast('जॉब कार्ड नंबर सेव हो गया!');
+            return;
+          }
+
+          if (action === 'clear-jobcard') {
+            if (isReadOnlyUser()) return;
+            const id = target.dataset.id;
+            const rec = state.records.find((r) => String(r.id) === String(id));
+            if (!rec) return;
+
+            const prevJc = rec.jobCard;
+            rec.jobCard = '';
+            saveStateToLocal();
+            pushRecordToFirebase(rec);
+            renderAll();
+
+            showToast('जॉब कार्ड नंबर हटा दिया गया', 'warn', () => {
+              rec.jobCard = prevJc;
+              saveStateToLocal();
+              pushRecordToFirebase(rec);
+              renderAll();
+              showToast('जॉब कार्ड वापस बहाल हो गया!');
+            });
+            return;
+          }
+
+          if (action === 'pick-tbl-jc') {
+            const id = target.dataset.id;
+            const jc = target.dataset.jc || '';
+            const inp = document.getElementById(`tbl-jc-inp-${id}`);
+            if (inp) inp.value = jc;
+            const dd = document.getElementById(`tbl-jc-dd-${id}`);
+            if (dd) dd.classList.add('hidden');
+            return;
+          }
+
+          if (action === 'submit-tbl-jc') {
+            if (isReadOnlyUser()) return;
+            const id = target.dataset.id;
+            const rec = state.records.find((r) => String(r.id) === String(id));
+            const inp = document.getElementById(`tbl-jc-inp-${id}`);
+            if (!rec || !inp) return;
+
+            rec.jobCard = inp.value.trim();
+            rec.isNewEntry = true;
+            rec.jcUpdatedAt = formatTodayDate();
+            delete state.editingJcIds[id];
+
+            learnVillageJobCardPrefixes();
+            saveStateToLocal();
+            pushRecordToFirebase(rec);
+            renderAll();
+            showToast('टेबल से जॉब कार्ड अपडेट हो गया!');
+            return;
+          }
+
+          if (action === 'cancel-tbl-jc') {
+            const id = target.dataset.id;
+            delete state.editingJcIds[id];
+            renderJobCardTableView();
+            return;
+          }
+
+          if (action === 'page-prev' || action === 'page-next') {
+            const delta = action === 'page-next' ? 1 : -1;
+            const list = target.dataset.list;
+            if (list === 'pending') {
+              state.pendingPage = Math.max(1, state.pendingPage + delta);
+              renderPendingAndVerified(getFilteredRecords());
+            } else if (list === 'verified') {
+              state.verifiedPage = Math.max(1, state.verifiedPage + delta);
+              renderPendingAndVerified(getFilteredRecords());
+            } else if (list === 'jctable') {
+              state.jcTablePage = Math.max(1, state.jcTablePage + delta);
+              renderJobCardTableView();
+            }
+            return;
+          }
+
+          if (action === 'export-excel-filtered') {
+            document.getElementById('export-dropdown-menu')?.classList.add('hidden');
+            exportExcelSheet(getFilteredRecords(), 'Khizarsarai_PMAYG_Filtered');
+            return;
+          }
+
+          if (action === 'export-excel-all') {
+            document.getElementById('export-dropdown-menu')?.classList.add('hidden');
+            exportExcelSheet(state.records, 'Khizarsarai_PMAYG_Complete');
+            return;
+          }
+
+          if (action === 'export-awaas-json-csv') {
+            document.getElementById('export-dropdown-menu')?.classList.add('hidden');
+            exportAwaasJsonCsv(getFilteredRecords());
+            return;
+          }
+
+          if (action === 'print-report') {
+            document.getElementById('export-dropdown-menu')?.classList.add('hidden');
+            printA4Report();
+            return;
+          }
+
+          if (action === 'trigger-import-excel') {
+            document.getElementById('export-dropdown-menu')?.classList.add('hidden');
+            document.getElementById('file-import-excel')?.click();
+            return;
+          }
+
+          if (action === 'trigger-jc-id-excel') {
+            document.getElementById('export-dropdown-menu')?.classList.add('hidden');
+            document.getElementById('file-jc-id-excel')?.click();
+            return;
+          }
+
+          if (action === 'trigger-jc-dir-upload') {
+            document.getElementById('export-dropdown-menu')?.classList.add('hidden');
+            document.getElementById('file-jc-dir-upload')?.click();
+            return;
+          }
+
+          if (action === 'download-sample') {
+            document.getElementById('export-dropdown-menu')?.classList.add('hidden');
+            downloadSampleCsv();
+            return;
+          }
+
+          if (action === 'open-setup-modal') {
+            if (!isMasterUser()) return;
+            state.setupSubTab = 'sahayak';
+            renderSetupModalBody();
+            document.getElementById('setup-modal')?.classList.remove('hidden');
+            return;
+          }
+
+          if (action === 'close-setup-modal') {
+            document.getElementById('setup-modal')?.classList.add('hidden');
+            renderAll();
+            return;
+          }
+
+          if (action === 'switch-setup-subtab') {
+            state.setupSubTab = target.dataset.subtab || 'sahayak';
+            renderSetupModalBody();
+            return;
+          }
+
+          if (action === 'open-firebase-modal') {
+            const ta = document.getElementById('fb-config-textarea');
+            if (ta) {
+              ta.value = localStorage.getItem(FIREBASE_CONFIG_STORAGE_KEY) || '';
+            }
+            document.getElementById('firebase-modal')?.classList.remove('hidden');
+            return;
+          }
+
+          if (action === 'close-firebase-modal') {
+            document.getElementById('firebase-modal')?.classList.add('hidden');
+            return;
+          }
+
+          if (action === 'push-all-to-firebase') {
+            pushAllRecordsToFirebase();
+            return;
+          }
+        });
+
+        // Change Events
+        document.addEventListener('change', (e) => {
+          const target = e.target;
+          const ch = target.dataset?.change;
+
+          if (ch === 'filter-sahayak') {
+            state.activeSahayakId = target.value;
+            state.activePanchayat = 'ALL';
+            state.activeVillage = 'ALL';
+            state.pendingPage = 1;
+            state.verifiedPage = 1;
+            state.jcTablePage = 1;
+            renderAll();
+            return;
+          }
+
+          if (ch === 'filter-panchayat') {
+            state.activePanchayat = target.value;
+            state.activeVillage = 'ALL';
+            state.pendingPage = 1;
+            state.verifiedPage = 1;
+            state.jcTablePage = 1;
+            renderAll();
+            return;
+          }
+
+          if (ch === 'filter-village') {
+            state.activeVillage = target.value;
+            state.pendingPage = 1;
+            state.verifiedPage = 1;
+            state.jcTablePage = 1;
+            renderAll();
+            return;
+          }
+
+          if (ch === 'filter-jobcard') {
+            state.activeJobCardFilter = target.value;
+            state.pendingPage = 1;
+            state.verifiedPage = 1;
+            state.jcTablePage = 1;
+            renderAll();
+            return;
+          }
+
+          if (ch === 'toggle-tbl-edit') {
+            const id = target.dataset.id;
+            if (target.checked) {
+              state.editingJcIds[id] = true;
+            } else {
+              delete state.editingJcIds[id];
+            }
+            renderJobCardTableView();
+            return;
+          }
+
+          if (ch === 'update-master-pin') {
+            const val = target.value.trim();
+            if (val) {
+              state.masterPin = val;
+              saveStateToLocal();
+              scheduleFirebaseMetaPush();
+              showToast('मास्टर एडमिन PIN अपडेट हो गया!');
+            }
+            return;
+          }
+
+          if (ch === 'update-public-pin') {
+            const val = target.value.trim();
+            if (val) {
+              state.publicPin = val;
+              saveStateToLocal();
+              scheduleFirebaseMetaPush();
+              showToast('पब्लिक व्यू PIN अपडेट हो गया!');
+            }
+            return;
+          }
+
+          if (ch === 'update-sahayak-name') {
+            const s = state.sahayaks.find((x) => x.id === target.dataset.sid);
+            if (s && target.value.trim()) {
+              s.name = target.value.trim();
+              saveStateToLocal();
+              scheduleFirebaseMetaPush();
+              showToast('सहायक का नाम अपडेट हो गया');
+            }
+            return;
+          }
+
+          if (ch === 'update-sahayak-pin') {
+            const s = state.sahayaks.find((x) => x.id === target.dataset.sid);
+            if (s && target.value.trim()) {
+              s.pin = target.value.trim();
+              saveStateToLocal();
+              scheduleFirebaseMetaPush();
+              showToast('सहायक PIN अपडेट हो गया');
+            }
+            return;
+          }
+
+          if (ch === 'toggle-sahayak-panchayat') {
+            const s = state.sahayaks.find((x) => x.id === target.dataset.sid);
+            const p = normKey(target.dataset.panchayat);
+            if (s && p) {
+              const set = new Set((s.panchayats || []).map(normKey));
+              if (target.checked) set.add(p);
+              else set.delete(p);
+              s.panchayats = Array.from(set);
+              saveStateToLocal();
+              scheduleFirebaseMetaPush();
+              renderSetupModalBody();
+            }
+            return;
+          }
+
+          if (ch === 'update-village-prefix') {
+            const vk = target.dataset.vkey;
+            const val = target.value.trim().toUpperCase();
+            if (vk && val) {
+              state.villageJobCardPrefixes[vk] = val;
+              saveStateToLocal();
+              scheduleFirebaseMetaPush();
+              showToast('ग्राम जॉब कार्ड कोड सेव हो गया!');
+            }
+            return;
+          }
+
+          if (ch === 'update-panchayat-url') {
+            const p = normKey(target.dataset.panchayat);
+            const url = target.value.trim();
+            if (p && url) {
+              const idx = state.masterPanchayats.findIndex((x) => normKey(x.name) === p);
+              const builtin = PANCHAYAT_VBGRAMG_MAP[p];
+              const entry = { name: p, code: builtin?.code || '', url };
+              if (idx >= 0) state.masterPanchayats[idx] = entry;
+              else state.masterPanchayats.push(entry);
+              saveStateToLocal();
+              scheduleFirebaseMetaPush();
+              showToast('पंचायत लिंक अपडेट हो गया!');
+            }
+            return;
+          }
+
+          // File Input Handlers
+          if (target.id === 'file-import-excel' && target.files?.[0]) {
+            handleExcelImportFile(target.files[0]);
+            target.value = '';
+            return;
+          }
+          if (target.id === 'file-jc-id-excel' && target.files?.[0]) {
+            handleJobCardByIdFile(target.files[0]);
+            target.value = '';
+            return;
+          }
+          if (target.id === 'file-jc-dir-upload' && target.files?.length) {
+            handleJobCardDirectoryFiles(target.files);
+            target.value = '';
+            return;
+          }
+        });
+
+        // Input Events (Search & Table Job Card Search)
+        document.addEventListener('input', (e) => {
+          const target = e.target;
+          const inpAction = target.dataset?.input;
+
+          if (inpAction === 'filter-search') {
+            state.searchQuery = target.value;
+            state.pendingPage = 1;
+            state.verifiedPage = 1;
+            state.jcTablePage = 1;
+            renderAll();
+            return;
+          }
+
+          if (inpAction === 'filter-tbl-jc-options') {
+            const id = target.dataset.id;
+            const q = target.value.trim().toLowerCase();
+            const dd = document.getElementById(`tbl-jc-dd-${id}`);
+            if (!dd) return;
+            dd.classList.remove('hidden');
+            Array.from(dd.querySelectorAll('button')).forEach((btn) => {
+              const match = btn.textContent.toLowerCase().includes(q);
+              btn.classList.toggle('hidden', !match);
+            });
+          }
+        });
+
+        // Form Submit Events
+        document.addEventListener('submit', (e) => {
+          const form = e.target;
+          const sub = form.dataset?.submit;
+          if (!sub) return;
+          e.preventDefault();
+
+          if (sub === 'auth-login-submit') {
+            const pinVal = (document.getElementById('auth-pin-input')?.value || '').trim();
+            const errEl = document.getElementById('auth-error-msg');
+
+            if (state.authTab === 'master') {
+              if (pinVal === String(state.masterPin || DEFAULT_MASTER_PIN)) {
+                state.auth = { role: 'master' };
+                localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(state.auth));
+                renderAll();
+                showToast('मास्टर एडमिन लॉगिन सफल!');
+              } else if (errEl) {
+                errEl.textContent = '❌ गलत मास्टर एडमिन PIN! कृपया पुनः प्रयास करें।';
+                errEl.classList.remove('hidden');
+              }
+              return;
+            }
+
+            if (state.authTab === 'public') {
+              if (pinVal === String(state.publicPin || DEFAULT_PUBLIC_PIN)) {
+                state.auth = { role: 'public' };
+                localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(state.auth));
+                renderAll();
+                showToast('पब्लिक व्यू (Read-Only) खुल गया');
+              } else if (errEl) {
+                errEl.textContent = '❌ गलत पब्लिक व्यू PIN! कृपया पुनः प्रयास करें।';
+                errEl.classList.remove('hidden');
+              }
+              return;
+            }
+
+            // Sahayak Login
+            const sid = document.getElementById('auth-sahayak-select')?.value;
+            const sahayak = state.sahayaks.find((s) => s.id === sid);
+            if (sahayak && pinVal === String(sahayak.pin || DEFAULT_SAHAYAK_PIN)) {
+              state.auth = { role: 'sahayak', sahayakId: sahayak.id };
+              localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(state.auth));
+              renderAll();
+              showToast(`स्वागत है, ${sahayak.name}!`);
+            } else if (errEl) {
+              errEl.textContent = '❌ गलत सहायक PIN! कृपया सही PIN दर्ज करें।';
+              errEl.classList.remove('hidden');
+            }
+            return;
+          }
+
+          if (sub === 'save-firebase-config') {
+            const rawTxt = (document.getElementById('fb-config-textarea')?.value || '').trim();
+            if (!rawTxt) return;
+            try {
+              let cfg = null;
+              if (rawTxt.startsWith('http')) {
+                cfg = { databaseURL: rawTxt };
+              } else {
+                const jsonMatch = rawTxt.match(/\{[\s\S]*\}/);
+                cfg = JSON.parse(jsonMatch ? jsonMatch[0] : rawTxt);
+              }
+              if (cfg && cfg.databaseURL) {
+                localStorage.setItem(FIREBASE_CONFIG_STORAGE_KEY, JSON.stringify(cfg));
+                const ok = initFirebaseFromConfig(cfg);
+                document.getElementById('firebase-modal')?.classList.add('hidden');
+                if (ok) {
+                  showToast('Firebase Realtime Database सफलतापूर्वक कनेक्ट हो गया!');
+                } else {
+                  showToast('Firebase कनेक्शन में समस्या आई', 'error');
+                }
+              } else {
+                showToast('कृपया वैध databaseURL या Firebase JSON दर्ज करें', 'warn');
+              }
+            } catch (err) {
+              showToast('अमान्य JSON प्रारूप', 'error');
+            }
+          }
+        });
+      }
+
+      // -------------------- BOOTSTRAP --------------------
+      function initApp() {
+        const hadLocal = loadStateFromLocal();
+        if (!hadLocal || state.records.length === 0) {
+          state.records = buildDemoRecords();
+        }
+        learnVillageJobCardPrefixes();
+
+        try {
+          const savedAuth = localStorage.getItem(AUTH_SESSION_KEY);
+          if (savedAuth) {
+            const parsedAuth = JSON.parse(savedAuth);
+            if (parsedAuth && parsedAuth.role) {
+              state.auth = parsedAuth;
+            }
+          }
+        } catch (e) {
+          state.auth = null;
+        }
+
+        setupEventListeners();
+        autoDetectFirebaseConfig();
+        renderAll();
+      }
+
+      window.addEventListener('DOMContentLoaded', initApp);
+    })();
+  </script>
+</body>
+</html>
