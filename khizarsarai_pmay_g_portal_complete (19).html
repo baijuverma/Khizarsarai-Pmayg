@@ -1,0 +1,2378 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>प्रखण्ड विकास कार्यालय, खिजरसराय (गया) — PMAY-G (Awas Plus 2.0) 2026-27</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- SheetJS (Excel/CSV Import & Export) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <!-- html2pdf.js (Direct PDF Download) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <!-- Google Fonts: Inter + Noto Sans Devanagari -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    body {
+      font-family: 'Noto Sans Devanagari', 'Inter', sans-serif;
+    }
+
+    .proforma-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10.5px;
+      color: #000000;
+      background: #ffffff;
+    }
+
+    .proforma-table th,
+    .proforma-table td {
+      border: 1px solid #000000;
+      padding: 4px 5px;
+      vertical-align: middle;
+      word-break: break-word;
+    }
+
+    .proforma-table th {
+      background-color: #f3f4f6;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .chauhaddi-cell {
+      padding: 0 !important;
+    }
+
+    .chauhaddi-row {
+      display: flex;
+      border-bottom: 1px solid #000000;
+      min-height: 17px;
+      font-size: 10px;
+    }
+
+    .chauhaddi-row:last-child {
+      border-bottom: none;
+    }
+
+    .chauhaddi-dir {
+      width: 26px;
+      min-width: 26px;
+      border-right: 1px solid #000000;
+      padding: 1px 2px;
+      font-weight: 700;
+      text-align: center;
+      background-color: #fafafa;
+    }
+
+    .chauhaddi-val {
+      flex: 1;
+      padding: 1px 4px;
+    }
+
+    .sig-transparent {
+      mix-blend-mode: multiply;
+      filter: contrast(1.25) brightness(1.05);
+      background: transparent !important;
+      object-fit: contain;
+    }
+
+    @page {
+      size: A4 landscape;
+      margin: 8mm 7mm 8mm 7mm;
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      #print-area-container {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="no-print fixed top-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- 1. LOGIN SCREEN (3-Tab Design: सहायक | मास्टर | पब्लिक) -->
+  <div
+    id="login-screen"
+    class="no-print min-h-screen bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-950 flex items-center justify-center p-4"
+  >
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-emerald-800/30">
+      <!-- Top Banner -->
+      <div class="bg-emerald-900 text-white px-6 py-6 text-center">
+        <div class="inline-flex items-center gap-1.5 bg-emerald-800/80 border border-emerald-600/40 px-3.5 py-1 rounded-full text-xs font-semibold text-emerald-100 mb-2">
+          <span>🏛️ प्रखण्ड विकास कार्यालय, खिजरसराय (गया)</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">
+          PMAY-G (Awas Plus 2.0) 2026-27
+        </h1>
+        <p class="text-xs text-emerald-200 mt-1">
+          सत्यापन, स्वीकृति/अस्वीकृति प्रपत्र एवं DRDA प्रबंधन पोर्टल
+        </p>
+      </div>
+
+      <!-- 3-Tab Switcher -->
+      <div class="grid grid-cols-3 gap-1.5 p-3 bg-slate-50 border-b border-slate-200">
+        <button
+          id="tab-login-sahayak"
+          type="button"
+          class="py-2.5 px-2 rounded-2xl text-xs sm:text-sm font-extrabold transition bg-emerald-800 text-white shadow-sm"
+        >
+          👷 सहायक
+        </button>
+        <button
+          id="tab-login-master"
+          type="button"
+          class="py-2.5 px-2 rounded-2xl text-xs sm:text-sm font-extrabold transition text-slate-700 hover:bg-slate-200/70"
+        >
+          🛡️ मास्टर
+        </button>
+        <button
+          id="tab-login-public"
+          type="button"
+          class="py-2.5 px-2 rounded-2xl text-xs sm:text-sm font-extrabold transition text-slate-700 hover:bg-slate-200/70"
+        >
+          👁️ पब्लिक
+        </button>
+      </div>
+
+      <!-- Login Body -->
+      <form id="login-form" class="p-6 space-y-4">
+        <!-- Sahayak Login Fields -->
+        <div id="panel-login-sahayak" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">अपना नाम / सहायक चुनें *</label>
+            <select
+              id="login-sahayak-select"
+              class="w-full px-3.5 py-3 text-sm font-bold border border-slate-300 rounded-2xl bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-700"
+            ></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">सहायक PIN दर्ज करें *</label>
+            <input
+              id="login-sahayak-pin"
+              type="password"
+              inputmode="numeric"
+              maxlength="6"
+              placeholder="••••"
+              class="w-full px-4 py-3 text-center tracking-[0.4em] text-base font-extrabold border border-slate-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-700"
+            />
+          </div>
+        </div>
+
+        <!-- Master Login Fields -->
+        <div id="panel-login-master" class="hidden space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">मास्टर / सुपर मास्टर PIN दर्ज करें *</label>
+            <input
+              id="login-master-pin"
+              type="password"
+              inputmode="numeric"
+              maxlength="6"
+              placeholder="••••"
+              class="w-full px-4 py-3 text-center tracking-[0.4em] text-base font-extrabold border border-slate-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-700"
+            />
+            <p class="text-[11px] text-slate-500 text-center mt-1.5">
+              4 अंकों का मास्टर PIN (2600) एवं सुपर मास्टर DRDA PIN (2699) दोनों कार्यशील हैं
+            </p>
+          </div>
+        </div>
+
+        <!-- Public Login Fields -->
+        <div id="panel-login-public" class="hidden space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">मोबाइल नंबर (टैग हेतु) या पब्लिक PIN *</label>
+            <input
+              id="login-public-input"
+              type="text"
+              inputmode="numeric"
+              maxlength="10"
+              placeholder="10 अंक मोबाइल नंबर या 4 अंक PIN (1234)"
+              class="w-full px-4 py-3 text-center text-sm font-extrabold border border-slate-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-700"
+            />
+            <p class="text-[11px] text-slate-500 text-center mt-1.5">
+              टैग मोबाइल नंबर से आवंटित पंचायत कार्य एवं पब्लिक PIN से केवल अवलोकन
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          class="w-full py-3.5 rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-sm shadow-lg transition cursor-pointer"
+        >
+          लॉगिन करें →
+        </button>
+
+        <div class="pt-3 border-t border-slate-100 text-center">
+          <span id="login-sync-status" class="text-xs font-bold text-emerald-700">
+            ● पोर्टल तैयार
+          </span>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. MAIN PORTAL APP -->
+  <div id="app-shell" class="hidden">
+    <!-- Top Header -->
+    <header class="no-print bg-emerald-900 text-white shadow-md sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-3 sm:px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight">
+              प्रखण्ड- खिजरसराय | PMAY-G (Awas Plus 2.0) 2026-27
+            </h1>
+            <span id="badge-sync-live" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-800 text-emerald-200 border border-emerald-600/40">
+              ● Live
+            </span>
+          </div>
+          <p id="header-user-info" class="text-xs text-emerald-200 mt-0.5">
+            लॉगिन: सुपर मास्टर एडमिन
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Master Settings Button -->
+          <button
+            id="btn-open-master-setup"
+            type="button"
+            class="hidden px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-extrabold shadow-sm transition cursor-pointer"
+          >
+            ⚙️ सहायक / पंचायत / PIN / साइन
+          </button>
+
+          <!-- Upload Excel/CSV/JSON -->
+          <label
+            id="lbl-upload-data"
+            for="portal-file-upload"
+            class="cursor-pointer px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm transition"
+          >
+            📂 Excel / JSON अपलोड
+            <input id="portal-file-upload" type="file" accept=".xlsx,.xls,.csv,.json" class="hidden" />
+          </label>
+
+          <!-- Logout -->
+          <button
+            id="btn-logout"
+            type="button"
+            class="px-3 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-sm transition cursor-pointer"
+          >
+            🚪 लॉगआउट
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="bg-emerald-950/90 border-t border-emerald-800/60 overflow-x-auto">
+        <div class="max-w-7xl mx-auto px-3 sm:px-4 flex items-center gap-1.5 py-2 text-xs font-bold whitespace-nowrap">
+          <button data-nav-tab="dashboard" class="nav-tab-btn px-3.5 py-2 rounded-xl bg-white text-emerald-950 shadow-sm cursor-pointer">
+            📊 डैशबोर्ड
+          </button>
+          <button data-nav-tab="pending" class="nav-tab-btn px-3.5 py-2 rounded-xl text-emerald-100 hover:bg-emerald-800/70 cursor-pointer">
+            ⏳ लंबित सूची (<span id="cnt-tab-pending">0</span>)
+          </button>
+          <button data-nav-tab="verified" class="nav-tab-btn px-3.5 py-2 rounded-xl text-emerald-100 hover:bg-emerald-800/70 cursor-pointer">
+            ✅ सत्यापित सूची (<span id="cnt-tab-verified">0</span>)
+          </button>
+          <button data-nav-tab="drda" class="nav-tab-btn px-3.5 py-2 rounded-xl text-emerald-100 hover:bg-emerald-800/70 cursor-pointer">
+            📤 Sent to DRDA (<span id="cnt-tab-drda">0</span>)
+          </button>
+          <button data-nav-tab="jobcard" class="nav-tab-btn px-3.5 py-2 rounded-xl text-emerald-100 hover:bg-emerald-800/70 cursor-pointer">
+            📋 जॉब कार्ड टेबल
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Main Container -->
+    <main class="no-print max-w-7xl mx-auto px-3 sm:px-4 py-5 space-y-5">
+
+      <!-- Global Filters Bar -->
+      <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">पंचायत (Panchayat)</label>
+            <select id="f-filter-panchayat" class="w-full px-3 py-2 text-xs sm:text-sm font-semibold border border-slate-300 rounded-xl bg-white">
+              <option value="ALL">सभी पंचायत</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-emerald-800 mb-1">कोटि (Category)</label>
+            <select id="f-filter-category" class="w-full px-3 py-2 text-xs sm:text-sm font-bold border-2 border-emerald-500 rounded-xl bg-emerald-50 text-emerald-950">
+              <option value="ALL">सभी कोटि (All)</option>
+              <option value="SC">SC (अनुसूचित जाति)</option>
+              <option value="ST">ST (अनुसूचित जनजाति)</option>
+              <option value="OBC">OBC / EBC</option>
+              <option value="GEN">GEN / Others</option>
+              <option value="MINORITY">Minority (अल्पसंख्यक)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">स्थिति फ़िल्टर</label>
+            <select id="f-filter-substatus" class="w-full px-3 py-2 text-xs sm:text-sm font-semibold border border-slate-300 rounded-xl bg-white">
+              <option value="ALL">सभी स्थिति</option>
+              <option value="eligible">केवल योग्य (Eligible)</option>
+              <option value="ineligible">केवल अयोग्य (Ineligible)</option>
+              <option value="migration">अस्थाई पलायन</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-600 mb-1">स्मार्ट खोज (नाम / पिता-पति / निबंधन / जॉब कार्ड / आधार)</label>
+            <input
+              id="f-filter-search"
+              type="text"
+              placeholder="उच्चारण से भी खोजें (जैसे: Manjhi, Devi, BH160...)..."
+              class="w-full px-3.5 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 1: DASHBOARD -->
+      <section id="view-dashboard" class="space-y-4">
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="text-xs font-bold text-slate-500">कुल सर्वेक्षण</div>
+            <div id="stat-card-total" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+          </div>
+          <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200 shadow-sm">
+            <div class="text-xs font-bold text-amber-800">⏳ लंबित</div>
+            <div id="stat-card-pending" class="text-2xl font-extrabold text-amber-900 mt-1">0</div>
+          </div>
+          <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-200 shadow-sm">
+            <div class="text-xs font-bold text-emerald-800">✅ योग्य (सत्यापित)</div>
+            <div id="stat-card-eligible" class="text-2xl font-extrabold text-emerald-900 mt-1">0</div>
+          </div>
+          <div class="bg-red-50 p-4 rounded-2xl border border-red-200 shadow-sm">
+            <div class="text-xs font-bold text-red-800">❌ अयोग्य</div>
+            <div id="stat-card-ineligible" class="text-2xl font-extrabold text-red-900 mt-1">0</div>
+          </div>
+          <div class="bg-indigo-50 p-4 rounded-2xl border border-indigo-200 shadow-sm col-span-2 sm:col-span-1">
+            <div class="text-xs font-bold text-indigo-800">📤 Sent to DRDA</div>
+            <div id="stat-card-drda" class="text-2xl font-extrabold text-indigo-900 mt-1">0</div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-slate-800">पंचायतवार प्रगति विवरण (Panchayat Summary)</h2>
+            <button id="btn-add-new-record" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer">
+              ➕ नया लाभुक जोड़ें
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-800 text-white">
+                  <th class="p-3">क्र०</th>
+                  <th class="p-3">पंचायत</th>
+                  <th class="p-3">ग्रामीण आवास सहायक</th>
+                  <th class="p-3 text-center">कुल</th>
+                  <th class="p-3 text-center">लंबित</th>
+                  <th class="p-3 text-center">योग्य</th>
+                  <th class="p-3 text-center">अयोग्य</th>
+                  <th class="p-3 text-center">Sent to DRDA</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-panchayat-tbody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2, 3, 4: BENEFICIARY LISTS (Pending / Verified / Sent to DRDA) -->
+      <section id="view-records-list" class="hidden space-y-4">
+        <!-- Action Bar for Proforma & Bulk DRDA -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 bg-slate-100 px-3 py-2 rounded-xl cursor-pointer">
+              <input id="chk-batch-all" type="checkbox" class="w-4 h-4 accent-emerald-700" />
+              <span>सभी चुनें (<span id="cnt-selected-batch">0</span>)</span>
+            </label>
+
+            <button
+              id="btn-bulk-send-drda"
+              type="button"
+              class="hidden px-3.5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold shadow-sm cursor-pointer"
+            >
+              📤 चयनित योग्य को Sent to DRDA भेजें
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="btn-export-eligible-pdf"
+              type="button"
+              class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-sm cursor-pointer"
+            >
+              📄 योग्य स्वीकृति प्रपत्र PDF
+            </button>
+            <button
+              id="btn-export-eligible-excel"
+              type="button"
+              class="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold shadow-sm cursor-pointer"
+            >
+              📊 योग्य Excel डाउनलोड
+            </button>
+            <button
+              id="btn-export-ineligible-pdf"
+              type="button"
+              class="px-3.5 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-extrabold shadow-sm cursor-pointer"
+            >
+              📄 अयोग्य प्रपत्र PDF
+            </button>
+          </div>
+        </div>
+
+        <!-- Cards Container -->
+        <div id="records-cards-container" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+      </section>
+
+      <!-- TAB 5: JOB CARD TABLE -->
+      <section id="view-jobcard" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-slate-800">📋 जॉब कार्ड एवं आधार विवरण तालिका</h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-800 text-white">
+                <th class="p-3">क्र०</th>
+                <th class="p-3">पंचायत / ग्राम</th>
+                <th class="p-3">निबंधन संख्या</th>
+                <th class="p-3">लाभुक का नाम</th>
+                <th class="p-3">पिता/पति का नाम</th>
+                <th class="p-3">कोटि</th>
+                <th class="p-3">जॉब कार्ड संख्या</th>
+                <th class="p-3">आधार संख्या</th>
+                <th class="p-3">स्थिति</th>
+              </tr>
+            </thead>
+            <tbody id="jobcard-table-tbody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: EDIT / ADD BENEFICIARY -->
+  <div id="modal-beneficiary" class="no-print fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden my-auto">
+      <div class="px-5 py-3.5 bg-emerald-900 text-white flex items-center justify-between">
+        <h3 id="modal-ben-title" class="text-sm sm:text-base font-extrabold">लाभुक विवरण एवं चौहद्दी संपादन</h3>
+        <button id="btn-close-ben-modal" type="button" class="text-emerald-200 hover:text-white font-bold text-lg px-2 cursor-pointer">✕</button>
+      </div>
+      <form id="form-beneficiary" class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+        <input type="hidden" id="edit-rec-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">लाभुक का नाम *</label>
+            <input id="edit-name" type="text" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">पिता/पति का नाम *</label>
+            <input id="edit-father" type="text" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">निबंधन संख्या (Awaas+ ID) *</label>
+            <input id="edit-regid" type="text" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">पंचायत *</label>
+            <input id="edit-panchayat" type="text" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">ग्राम / टोला</label>
+            <input id="edit-village" type="text" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">कोटि (Category)</label>
+            <select id="edit-category" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white">
+              <option value="SC">SC</option>
+              <option value="ST">ST</option>
+              <option value="OBC">OBC</option>
+              <option value="GEN">GEN</option>
+              <option value="MINORITY">MINORITY</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">प्राथमिकता क्रम (Priority)</label>
+            <input id="edit-priority" type="text" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">जॉब कार्ड संख्या</label>
+            <input id="edit-jobcard" type="text" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-emerald-800 mb-1">आधार संख्या (12 अंक)</label>
+            <input id="edit-aadhaar" type="text" maxlength="14" class="w-full px-3 py-2 text-sm border-2 border-emerald-300 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">खाता / खेसरा</label>
+            <input id="edit-khatakhesra" type="text" placeholder="खाता- 12, खेसरा- 456" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+          </div>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+          <div class="text-xs font-extrabold text-emerald-900">Proposed Site की चौहद्दी (Chauhaddi)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">उ० (उत्तर / North)</label>
+              <input id="edit-north" type="text" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">द० (दक्षिण / South)</label>
+              <input id="edit-south" type="text" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">पू० (पूर्व / East)</label>
+              <input id="edit-east" type="text" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">प० (पश्चिम / West)</label>
+              <input id="edit-west" type="text" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white" />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">सत्यापन स्थिति</label>
+            <select id="edit-status" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white">
+              <option value="pending">⏳ लंबित (Pending)</option>
+              <option value="eligible">✅ योग्य (Eligible)</option>
+              <option value="ineligible">❌ अयोग्य (Ineligible)</option>
+              <option value="migration">🧳 अस्थाई पलायन</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">अभ्युक्ति / कारण</label>
+            <input id="edit-remark" type="text" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+          <button id="btn-cancel-ben-modal" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">
+            रद्द करें
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-extrabold bg-emerald-700 hover:bg-emerald-800 text-white shadow-sm cursor-pointer">
+            💾 सेव करें
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: MASTER ADMIN SETUP (Firebase URL, PINs, Digital Signatures, Tagged Mobiles) -->
+  <div id="modal-master-setup" class="no-print fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl overflow-hidden my-auto">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="text-sm sm:text-base font-extrabold">⚙️ मास्टर कंट्रोल सेटअप — Firebase, PIN, डिजिटल हस्ताक्षर एवं मोबाइल टैगिंग</h3>
+        <button id="btn-close-master-setup" type="button" class="text-slate-300 hover:text-white font-bold text-lg px-2 cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-5 space-y-5 max-h-[82vh] overflow-y-auto text-xs sm:text-sm">
+        <!-- 1. Firebase Realtime DB URL -->
+        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 space-y-2.5">
+          <div class="font-extrabold text-emerald-950">🔗 Firebase Realtime Database URL (पुराना 3639 डेटा लोड करने हेतु)</div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input
+              id="setup-firebase-url"
+              type="text"
+              placeholder="https://your-project-default-rtdb.firebaseio.com"
+              class="flex-1 px-3 py-2 text-xs border border-emerald-300 rounded-xl bg-white font-mono"
+            />
+            <button
+              id="btn-sync-firebase-url"
+              type="button"
+              class="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-extrabold cursor-pointer"
+            >
+              🔄 डेटा लोड करें
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Master PINs & Digital Signature Switch -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">सामान्य मास्टर PIN (4 अंक)</label>
+            <input id="setup-master-pin" type="text" maxlength="6" class="w-full px-3 py-2 text-xs font-bold border border-slate-300 rounded-xl bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-indigo-800 mb-1">सुपर मास्टर DRDA PIN (4 अंक)</label>
+            <input id="setup-super-pin" type="text" maxlength="6" class="w-full px-3 py-2 text-xs font-bold border border-indigo-300 rounded-xl bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">डिजिटल हस्ताक्षर (PDF में)</label>
+            <select id="setup-digisig-toggle" class="w-full px-3 py-2 text-xs font-bold border border-slate-300 rounded-xl bg-white">
+              <option value="true">✅ ON (हस्ताक्षर दिखें)</option>
+              <option value="false">🚫 OFF (हस्ताक्षर छिपाएं)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 3. BDO / Supervisor Signatures -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">ग्रामीण आवास पर्यवेक्षक हस्ताक्षर (PNG/JPG)</label>
+            <input id="upload-sup-sig" type="file" accept="image/*" class="w-full text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">प्रखण्ड विकास पदाधिकारी (BDO) हस्ताक्षर</label>
+            <input id="upload-bdo-sig" type="file" accept="image/*" class="w-full text-xs" />
+          </div>
+        </div>
+
+        <!-- 4. Public Mobile Number Tagging -->
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-3">
+          <div class="font-extrabold text-amber-950">📱 पब्लिक मोबाइल नंबर टैगिंग एवं पब्लिक PIN</div>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <input id="tag-mob-num" type="text" maxlength="10" placeholder="10 अंक मोबाइल नंबर" class="px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white" />
+            <input id="tag-mob-label" type="text" placeholder="नाम / पद" class="px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white" />
+            <input id="tag-mob-pans" type="text" placeholder="पंचायत (जैसे: HORMA, BIHTA)" class="px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white" />
+            <button id="btn-add-tagged-mobile" type="button" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold cursor-pointer">
+              ➕ मोबाइल टैग करें
+            </button>
+          </div>
+          <div id="tagged-mobiles-list" class="space-y-1.5 text-xs"></div>
+        </div>
+
+        <!-- 5. Sahayak Management -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+          <div class="font-extrabold text-slate-800">👷 ग्रामीण आवास सहायक सूची, PIN एवं हस्ताक्षर</div>
+          <div id="setup-sahayak-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="btn-save-master-setup" type="button" class="px-5 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-extrabold shadow-md cursor-pointer">
+            💾 सभी सेटिंग्स सेव करें
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'khizarsarai_pmayg_portal_v4';
+      const DEFAULT_FIREBASE_DB_URL = 'https://khizarsarai-pmayg-default-rtdb.firebaseio.com';
+
+      const DEFAULT_SAHAYAKS = [
+        { id: 's1', name: 'SANTOSH KUMAR', panchayats: ['BIHTA', 'HATHIYAWAN', 'RAUNIYA'], pin: '1111', signature: '' },
+        { id: 's2', name: 'MUKESH KUMAR', panchayats: ['HORMA', 'SARBAHDA'], pin: '2222', signature: '' },
+        { id: 's3', name: 'RAJEEV RANJAN', panchayats: ['MAHKAR', 'CHIRAILI'], pin: '3333', signature: '' },
+        { id: 's4', name: 'AMIT KUMAR', panchayats: ['SHAHBAJPUR', 'KAIYABIGH'], pin: '4444', signature: '' }
+      ];
+
+      const SAMPLE_RECORDS = [
+        {
+          id: 'BH160006677',
+          name: 'MANDAVI DEVI',
+          fatherHusband: 'SRIKRISHCHARN DUBE',
+          panchayat: 'HORMA',
+          village: 'HORMA',
+          category: 'GEN',
+          priority: '1',
+          jobCard: 'BH-07-004-014-04010000/1029',
+          aadhaar: '4582-9012-3341',
+          north: 'रास्ता',
+          south: 'रामप्रवेश दुबे',
+          east: 'सुनील दुबे',
+          west: 'परती जमीन',
+          khataKhesra: 'खाता- 42, खेसरा- 118',
+          status: 'eligible',
+          remark: 'योग्य',
+          sentToDrda: false,
+          drdaDate: ''
+        },
+        {
+          id: 'BH160123370',
+          name: 'LALTI DEVI',
+          fatherHusband: 'RAMJITU MANJHI',
+          panchayat: 'HORMA',
+          village: 'HORMA',
+          category: 'SC',
+          priority: '2',
+          jobCard: 'BH-07-004-014-04009900/9314',
+          aadhaar: '7821-4409-1128',
+          north: 'पुनीत मांझी',
+          south: 'गली',
+          east: 'लालो मांझी',
+          west: 'अतबर मांझी',
+          khataKhesra: 'खाता- 19, खेसरा- 204',
+          status: 'eligible',
+          remark: 'योग्य',
+          sentToDrda: true,
+          drdaDate: '16/12/2026'
+        },
+        {
+          id: 'BH160013173',
+          name: 'KANCHAN KUMARI',
+          fatherHusband: 'VIJAY PRASAD',
+          panchayat: 'HORMA',
+          village: 'HORMA',
+          category: 'OBC',
+          priority: '3',
+          jobCard: 'BH-07-004-014-04010200/7282',
+          aadhaar: '6190-3321-8845',
+          north: 'मुख्य सड़क',
+          south: 'मुकेश प्रसाद',
+          east: 'खेत',
+          west: 'सुनील कुमार',
+          khataKhesra: 'खाता- 85, खेसरा- 512',
+          status: 'pending',
+          remark: '',
+          sentToDrda: false,
+          drdaDate: ''
+        },
+        {
+          id: 'BH160109016',
+          name: 'MAMTA DEVI',
+          fatherHusband: 'JITENDRA MANJHI',
+          panchayat: 'BIHTA',
+          village: 'BIHTA',
+          category: 'SC',
+          priority: '1',
+          jobCard: 'BH-07-004-011-04002900/6029',
+          aadhaar: '9045-1182-7734',
+          north: 'नहर',
+          south: 'रास्ता',
+          east: 'ब्रह्मदेव मांझी',
+          west: 'रामलाल राम',
+          khataKhesra: 'खाता- 11, खेसरा- 89',
+          status: 'ineligible',
+          remark: 'पक्का मकान उपलब्ध',
+          sentToDrda: false,
+          drdaDate: ''
+        }
+      ];
+
+      let state = {
+        records: [...SAMPLE_RECORDS],
+        sahayaks: [...DEFAULT_SAHAYAKS],
+        masterPin: '2600',
+        superMasterPin: '2699',
+        publicPin: '1234',
+        taggedMobiles: [],
+        digitalSignaturesEnabled: true,
+        supervisorSignature: '',
+        bdoSignature: '',
+        customFirebaseUrl: '',
+        hasRealData: false
+      };
+
+      let session = {
+        loggedIn: false,
+        role: 'sahayak', // 'sahayak' | 'master' | 'super_master' | 'public_tagged' | 'public_view'
+        userName: '',
+        allowedPanchayats: []
+      };
+
+      let activeLoginTab = 'sahayak';
+      let activeNavTab = 'dashboard';
+      let selectedBatchIds = new Set();
+
+      // Utility: Escape HTML
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // Utility: Toast Notification
+      function showToast(msg, type = 'success') {
+        const box = document.getElementById('toast-container');
+        if (!box) return;
+        const el = document.createElement('div');
+        const bg =
+          type === 'error'
+            ? 'bg-red-700 text-white'
+            : type === 'info'
+            ? 'bg-indigo-800 text-white'
+            : 'bg-emerald-800 text-white';
+        el.className = `${bg} px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold transition-opacity duration-300`;
+        el.textContent = msg;
+        box.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          setTimeout(() => el.remove(), 300);
+        }, 3200);
+      }
+
+      // Phonetic Transliteration for Smart Search (Hindi <-> English)
+      function toPhonetic(str) {
+        let s = String(str == null ? '' : str).trim().toLowerCase();
+        if (!s) return '';
+        const map = [
+          ['क्ष', 'ksh'], ['त्र', 'tr'], ['ज्ञ', 'gy'], ['श्र', 'shr'],
+          ['ख', 'kh'], ['घ', 'gh'], ['छ', 'chh'], ['झ', 'jh'],
+          ['ठ', 'th'], ['ढ', 'dh'], ['थ', 'th'], ['ध', 'dh'],
+          ['फ', 'ph'], ['भ', 'bh'], ['श', 'sh'], ['ष', 'sh'],
+          ['क', 'k'], ['ग', 'g'], ['च', 'ch'], ['ज', 'j'],
+          ['ट', 't'], ['ड', 'd'], ['ण', 'n'], ['त', 't'],
+          ['द', 'd'], ['न', 'n'], ['प', 'p'], ['ब', 'b'],
+          ['म', 'm'], ['य', 'y'], ['र', 'r'], ['ल', 'l'],
+          ['व', 'v'], ['स', 's'], ['ह', 'h'],
+          ['ा', 'a'], ['ि', 'i'], ['ी', 'i'], ['ु', 'u'], ['ू', 'u'],
+          ['े', 'e'], ['ै', 'ai'], ['ो', 'o'], ['ौ', 'au'],
+          ['ं', 'n'], ['ँ', 'n'], ['ः', 'h'], ['ृ', 'ri'], ['्', ''],
+          ['अ', 'a'], ['आ', 'aa'], ['इ', 'i'], ['ई', 'ee'],
+          ['उ', 'u'], ['ऊ', 'oo'], ['ए', 'e'], ['ऐ', 'ai'],
+          ['ओ', 'o'], ['औ', 'au']
+        ];
+        for (const [dv, rm] of map) {
+          s = s.split(dv).join(rm);
+        }
+        return s
+          .replace(/ph/g, 'f')
+          .replace(/ee/g, 'i')
+          .replace(/oo/g, 'u')
+          .replace(/aa/g, 'a')
+          .replace(/w/g, 'v')
+          .replace(/z/g, 'j')
+          .replace(new RegExp('([a-z])\\1+', 'g'), '$1')
+          .replace(new RegExp('[^a-z0-9\\s]', 'g'), ' ')
+          .replace(new RegExp('\\s+', 'g'), ' ')
+          .trim();
+      }
+
+      function smartMatch(haystack, query) {
+        const qRaw = String(query || '').trim();
+        if (!qRaw) return true;
+        const hUp = String(haystack || '').toUpperCase();
+        const qUp = qRaw.toUpperCase();
+        if (hUp.includes(qUp)) return true;
+        const hPh = toPhonetic(haystack);
+        const qPh = toPhonetic(qRaw);
+        if (qPh && hPh && hPh.includes(qPh)) return true;
+        const tokens = qUp.split(new RegExp('\\s+')).filter(Boolean);
+        return (
+          tokens.length > 0 &&
+          tokens.every((tok) => {
+            if (hUp.includes(tok)) return true;
+            const tPh = toPhonetic(tok);
+            return Boolean(tPh && hPh && hPh.includes(tPh));
+          })
+        );
+      }
+
+      function normalizeCategory(raw) {
+        const s = String(raw || '').trim().toUpperCase();
+        if (!s) return 'GEN';
+        if (s.includes('SC') || s.includes('अनुसूचित जाति')) return 'SC';
+        if (s.includes('ST') || s.includes('अनुसूचित जनजाति')) return 'ST';
+        if (s.includes('MINOR') || s.includes('अल्पसंख्यक')) return 'MINORITY';
+        if (s.includes('OBC') || s.includes('EBC') || s.includes('BC') || s.includes('पिछड़ा')) return 'OBC';
+        return 'GEN';
+      }
+
+      function isMasterOrSuper() {
+        return session.role === 'master' || session.role === 'super_master';
+      }
+
+      function isSuperMaster() {
+        return session.role === 'super_master';
+      }
+
+      function isReadOnlyUser() {
+        return session.role === 'public_view';
+      }
+
+      function getSahayakForPanchayat(pan) {
+        const target = String(pan || '').trim().toUpperCase();
+        return state.sahayaks.find((s) =>
+          (s.panchayats || []).some((p) => String(p).trim().toUpperCase() === target)
+        );
+      }
+
+      // Local Storage Persistence
+      function saveLocalState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.warn('LocalStorage save failed:', err);
+        }
+      }
+
+      function loadLocalStateSync() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              state = { ...state, ...parsed };
+            }
+          }
+        } catch (err) {
+          console.warn('LocalStorage read failed:', err);
+        }
+      }
+
+      // Firebase Sync (Non-blocking with 3.5s Timeout)
+      async function syncFromFirebase(explicitUrl = '') {
+        const statusEl = document.getElementById('login-sync-status');
+        const badgeEl = document.getElementById('badge-sync-live');
+        if (statusEl) statusEl.textContent = '● Firebase लाइव सिंक हो रहा है...';
+
+        const dbUrl = (explicitUrl || state.customFirebaseUrl || DEFAULT_FIREBASE_DB_URL).replace(new RegExp('/+$'), '');
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timerId = controller ? setTimeout(() => controller.abort(), 3500) : null;
+
+        try {
+          const res = await fetch(`${dbUrl}/.json`, controller ? { signal: controller.signal } : {});
+          if (timerId) clearTimeout(timerId);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          if (data && typeof data === 'object') {
+            const root = data.khizarsarai_v3 || data.portal || data;
+            const incomingRecs = Array.isArray(root.records)
+              ? root.records
+              : root.records && typeof root.records === 'object'
+              ? Object.values(root.records)
+              : [];
+
+            if (incomingRecs.length > 0) {
+              state.records = incomingRecs;
+              state.hasRealData = true;
+            }
+            if (Array.isArray(root.sahayaks) && root.sahayaks.length > 0) {
+              state.sahayaks = root.sahayaks;
+            }
+            if (root.masterPin) state.masterPin = String(root.masterPin);
+            if (root.superMasterPin) state.superMasterPin = String(root.superMasterPin);
+            if (root.publicPin) state.publicPin = String(root.publicPin);
+            if (Array.isArray(root.taggedMobiles)) state.taggedMobiles = root.taggedMobiles;
+            if (typeof root.digitalSignaturesEnabled === 'boolean') {
+              state.digitalSignaturesEnabled = root.digitalSignaturesEnabled;
+            }
+            if (root.supervisorSignature) state.supervisorSignature = root.supervisorSignature;
+            if (root.bdoSignature) state.bdoSignature = root.bdoSignature;
+            if (explicitUrl) state.customFirebaseUrl = dbUrl;
+
+            saveLocalState();
+            populateLoginRoles();
+            if (session.loggedIn) renderCurrentView();
+          }
+
+          if (statusEl) statusEl.textContent = `● Firebase Live (${state.records.length})`;
+          if (badgeEl) badgeEl.textContent = `● Firebase Live (${state.records.length})`;
+        } catch (err) {
+          if (timerId) clearTimeout(timerId);
+          if (statusEl) statusEl.textContent = `● पोर्टल तैयार (${state.records.length} रिकॉर्ड)`;
+          if (badgeEl) badgeEl.textContent = `● Offline / Local (${state.records.length})`;
+        }
+      }
+
+      async function pushToFirebase() {
+        saveLocalState();
+        if (!state.hasRealData && state.records.length <= 4 && !state.customFirebaseUrl) {
+          return;
+        }
+        const dbUrl = (state.customFirebaseUrl || DEFAULT_FIREBASE_DB_URL).replace(new RegExp('/+$'), '');
+        try {
+          await fetch(`${dbUrl}/.json`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              records: state.records,
+              sahayaks: state.sahayaks,
+              masterPin: state.masterPin,
+              superMasterPin: state.superMasterPin,
+              publicPin: state.publicPin,
+              taggedMobiles: state.taggedMobiles,
+              digitalSignaturesEnabled: state.digitalSignaturesEnabled,
+              supervisorSignature: state.supervisorSignature,
+              bdoSignature: state.bdoSignature
+            })
+          });
+        } catch (err) {
+          console.warn('Firebase push skipped:', err);
+        }
+      }
+
+      // Populate Login Sahayak Dropdown immediately
+      function populateLoginRoles() {
+        const sel = document.getElementById('login-sahayak-select');
+        if (!sel) return;
+        sel.innerHTML = state.sahayaks
+          .map((s) => {
+            const pans = (s.panchayats || []).join(', ');
+            return `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)} (${escapeHtml(pans)})</option>`;
+          })
+          .join('');
+      }
+
+      // Switch Login Tabs
+      function setLoginTab(tab) {
+        activeLoginTab = tab;
+        ['sahayak', 'master', 'public'].forEach((t) => {
+          const btn = document.getElementById(`tab-login-${t}`);
+          const panel = document.getElementById(`panel-login-${t}`);
+          if (t === tab) {
+            btn.className = 'py-2.5 px-2 rounded-2xl text-xs sm:text-sm font-extrabold transition bg-emerald-800 text-white shadow-sm cursor-pointer';
+            panel.classList.remove('hidden');
+          } else {
+            btn.className = 'py-2.5 px-2 rounded-2xl text-xs sm:text-sm font-extrabold transition text-slate-700 hover:bg-slate-200/70 cursor-pointer';
+            panel.classList.add('hidden');
+          }
+        });
+      }
+
+      document.getElementById('tab-login-sahayak').addEventListener('click', () => setLoginTab('sahayak'));
+      document.getElementById('tab-login-master').addEventListener('click', () => setLoginTab('master'));
+      document.getElementById('tab-login-public').addEventListener('click', () => setLoginTab('public'));
+
+      // Login Form Submit
+      document.getElementById('login-form').addEventListener('submit', (ev) => {
+        ev.preventDefault();
+
+        if (activeLoginTab === 'sahayak') {
+          const sId = document.getElementById('login-sahayak-select').value;
+          const pin = document.getElementById('login-sahayak-pin').value.trim();
+          const sah = state.sahayaks.find((x) => x.id === sId);
+          if (!sah || String(sah.pin) !== pin) {
+            showToast('❌ गलत सहायक PIN दर्ज किया गया है।', 'error');
+            return;
+          }
+          session = {
+            loggedIn: true,
+            role: 'sahayak',
+            userName: sah.name,
+            allowedPanchayats: (sah.panchayats || []).map((p) => p.toUpperCase())
+          };
+        } else if (activeLoginTab === 'master') {
+          const pin = document.getElementById('login-master-pin').value.trim();
+          if (pin === String(state.superMasterPin) || pin === '202699') {
+            session = {
+              loggedIn: true,
+              role: 'super_master',
+              userName: 'सुपर मास्टर एडमिन (DRDA कंट्रोल)',
+              allowedPanchayats: []
+            };
+          } else if (pin === String(state.masterPin) || pin === '202600') {
+            session = {
+              loggedIn: true,
+              role: 'master',
+              userName: 'मास्टर एडमिन (खिजरसराय)',
+              allowedPanchayats: []
+            };
+          } else {
+            showToast('❌ गलत मास्टर / सुपर मास्टर PIN।', 'error');
+            return;
+          }
+        } else {
+          const inp = document.getElementById('login-public-input').value.trim();
+          const tagged = (state.taggedMobiles || []).find((m) => m.mobile === inp);
+          if (tagged) {
+            session = {
+              loggedIn: true,
+              role: 'public_tagged',
+              userName: `${tagged.label || 'टैग प्रतिनिधि'} (${tagged.mobile})`,
+              allowedPanchayats: (tagged.panchayats || []).map((p) => p.toUpperCase())
+            };
+          } else if (inp === String(state.publicPin || '1234')) {
+            session = {
+              loggedIn: true,
+              role: 'public_view',
+              userName: 'पब्लिक अवलोकन (केवल देखने हेतु)',
+              allowedPanchayats: []
+            };
+          } else {
+            showToast('❌ अमान्य मोबाइल नंबर या पब्लिक PIN।', 'error');
+            return;
+          }
+        }
+
+        enterPortal();
+      });
+
+      function enterPortal() {
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('app-shell').classList.remove('hidden');
+
+        document.getElementById('header-user-info').textContent =
+          `लॉगिन: ${session.userName}` +
+          (session.allowedPanchayats.length > 0 ? ` • पंचायत: ${session.allowedPanchayats.join(', ')}` : ' • सभी पंचायत');
+
+        const masterBtn = document.getElementById('btn-open-master-setup');
+        const uploadLbl = document.getElementById('lbl-upload-data');
+        const addBtn = document.getElementById('btn-add-new-record');
+
+        if (isMasterOrSuper()) {
+          masterBtn.classList.remove('hidden');
+          uploadLbl.classList.remove('hidden');
+          addBtn.classList.remove('hidden');
+        } else {
+          masterBtn.classList.add('hidden');
+          uploadLbl.classList.add('hidden');
+          addBtn.classList.add('hidden');
+        }
+
+        populatePanchayatFilter();
+        switchNavTab('dashboard');
+        showToast(`✅ स्वागत है, ${session.userName}`);
+      }
+
+      document.getElementById('btn-logout').addEventListener('click', () => {
+        session.loggedIn = false;
+        document.getElementById('app-shell').classList.add('hidden');
+        document.getElementById('login-screen').classList.remove('hidden');
+      });
+
+      // Accessible Records based on role
+      function getRoleVisibleRecords() {
+        if (session.allowedPanchayats.length === 0) {
+          return state.records;
+        }
+        return state.records.filter((r) =>
+          session.allowedPanchayats.includes(String(r.panchayat || '').trim().toUpperCase())
+        );
+      }
+
+      function populatePanchayatFilter() {
+        const sel = document.getElementById('f-filter-panchayat');
+        const visible = getRoleVisibleRecords();
+        const set = new Set();
+        visible.forEach((r) => {
+          if (r.panchayat) set.add(String(r.panchayat).trim().toUpperCase());
+        });
+        const list = Array.from(set).sort();
+        sel.innerHTML =
+          '<option value="ALL">सभी पंचायत</option>' +
+          list.map((p) => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+      }
+
+      function getFilteredRecords(tabOverride = null) {
+        const tab = tabOverride || activeNavTab;
+        const pan = document.getElementById('f-filter-panchayat').value;
+        const cat = document.getElementById('f-filter-category').value;
+        const subSt = document.getElementById('f-filter-substatus').value;
+        const query = document.getElementById('f-filter-search').value.trim();
+
+        return getRoleVisibleRecords().filter((r) => {
+          if (tab === 'pending' && r.status !== 'pending') return false;
+          if (tab === 'verified' && (r.status === 'pending' || r.sentToDrda)) return false;
+          if (tab === 'drda' && !r.sentToDrda) return false;
+
+          if (pan !== 'ALL' && String(r.panchayat || '').toUpperCase() !== pan) return false;
+          if (cat !== 'ALL' && normalizeCategory(r.category) !== cat) return false;
+          if (subSt !== 'ALL' && r.status !== subSt) return false;
+
+          if (query) {
+            const hay = `${r.name} ${r.fatherHusband} ${r.id} ${r.jobCard} ${r.aadhaar} ${r.panchayat} ${r.village}`;
+            if (!smartMatch(hay, query)) return false;
+          }
+          return true;
+        });
+      }
+
+      function updateCounters() {
+        const vis = getRoleVisibleRecords();
+        const pendingCnt = vis.filter((r) => r.status === 'pending').length;
+        const eligibleCnt = vis.filter((r) => r.status === 'eligible' && !r.sentToDrda).length;
+        const ineligibleCnt = vis.filter((r) => r.status === 'ineligible' || r.status === 'migration').length;
+        const drdaCnt = vis.filter((r) => Boolean(r.sentToDrda)).length;
+
+        document.getElementById('cnt-tab-pending').textContent = pendingCnt;
+        document.getElementById('cnt-tab-verified').textContent = eligibleCnt + ineligibleCnt;
+        document.getElementById('cnt-tab-drda').textContent = drdaCnt;
+
+        document.getElementById('stat-card-total').textContent = vis.length;
+        document.getElementById('stat-card-pending').textContent = pendingCnt;
+        document.getElementById('stat-card-eligible').textContent = eligibleCnt;
+        document.getElementById('stat-card-ineligible').textContent = ineligibleCnt;
+        document.getElementById('stat-card-drda').textContent = drdaCnt;
+      }
+
+      function switchNavTab(tab) {
+        activeNavTab = tab;
+        selectedBatchIds.clear();
+
+        document.querySelectorAll('.nav-tab-btn').forEach((btn) => {
+          if (btn.dataset.navTab === tab) {
+            btn.className = 'nav-tab-btn px-3.5 py-2 rounded-xl bg-white text-emerald-950 shadow-sm cursor-pointer';
+          } else {
+            btn.className = 'nav-tab-btn px-3.5 py-2 rounded-xl text-emerald-100 hover:bg-emerald-800/70 cursor-pointer';
+          }
+        });
+
+        document.getElementById('view-dashboard').classList.add('hidden');
+        document.getElementById('view-records-list').classList.add('hidden');
+        document.getElementById('view-jobcard').classList.add('hidden');
+
+        if (tab === 'dashboard') {
+          document.getElementById('view-dashboard').classList.remove('hidden');
+        } else if (tab === 'jobcard') {
+          document.getElementById('view-jobcard').classList.remove('hidden');
+        } else {
+          document.getElementById('view-records-list').classList.remove('hidden');
+        }
+
+        renderCurrentView();
+      }
+
+      document.querySelectorAll('.nav-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchNavTab(btn.dataset.navTab));
+      });
+
+      function renderCurrentView() {
+        updateCounters();
+
+        if (activeNavTab === 'dashboard') {
+          renderDashboardTable();
+        } else if (activeNavTab === 'jobcard') {
+          renderJobCardTable();
+        } else {
+          renderBeneficiaryCards();
+        }
+      }
+
+      function renderDashboardTable() {
+        const vis = getRoleVisibleRecords();
+        const panMap = new Map();
+        vis.forEach((r) => {
+          const p = String(r.panchayat || 'UNKNOWN').toUpperCase();
+          if (!panMap.has(p)) {
+            panMap.set(p, { total: 0, pending: 0, eligible: 0, ineligible: 0, drda: 0 });
+          }
+          const st = panMap.get(p);
+          st.total++;
+          if (r.sentToDrda) st.drda++;
+          else if (r.status === 'pending') st.pending++;
+          else if (r.status === 'eligible') st.eligible++;
+          else st.ineligible++;
+        });
+
+        const tbody = document.getElementById('dashboard-panchayat-tbody');
+        const rows = Array.from(panMap.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+        tbody.innerHTML = rows
+          .map(([pan, st], idx) => {
+            const sah = getSahayakForPanchayat(pan);
+            return `
+              <tr class="hover:bg-slate-50">
+                <td class="p-3 font-bold">${idx + 1}</td>
+                <td class="p-3 font-extrabold text-emerald-900">${escapeHtml(pan)}</td>
+                <td class="p-3 text-slate-600 font-semibold">${escapeHtml(sah ? sah.name : '—')}</td>
+                <td class="p-3 text-center font-bold">${st.total}</td>
+                <td class="p-3 text-center text-amber-700 font-bold">${st.pending}</td>
+                <td class="p-3 text-center text-emerald-700 font-bold">${st.eligible}</td>
+                <td class="p-3 text-center text-red-700 font-bold">${st.ineligible}</td>
+                <td class="p-3 text-center text-indigo-700 font-extrabold">${st.drda}</td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
+
+      function renderJobCardTable() {
+        const list = getFilteredRecords('all');
+        const tbody = document.getElementById('jobcard-table-tbody');
+        tbody.innerHTML = list
+          .map((r, idx) => {
+            const stText = r.sentToDrda
+              ? '📤 Sent to DRDA'
+              : r.status === 'eligible'
+              ? '✅ योग्य'
+              : r.status === 'ineligible'
+              ? '❌ अयोग्य'
+              : '⏳ लंबित';
+            return `
+              <tr class="hover:bg-slate-50">
+                <td class="p-3 font-bold">${idx + 1}</td>
+                <td class="p-3 font-semibold">${escapeHtml(r.panchayat)} / ${escapeHtml(r.village || '')}</td>
+                <td class="p-3 font-mono text-xs">${escapeHtml(r.id)}</td>
+                <td class="p-3 font-bold text-slate-900">${escapeHtml(r.name)}</td>
+                <td class="p-3">${escapeHtml(r.fatherHusband)}</td>
+                <td class="p-3 font-bold">${escapeHtml(r.category)}</td>
+                <td class="p-3 font-mono text-xs">${escapeHtml(r.jobCard || '—')}</td>
+                <td class="p-3 font-mono text-xs text-emerald-800 font-bold">${escapeHtml(r.aadhaar || '—')}</td>
+                <td class="p-3 font-bold text-xs">${stText}</td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
+
+      function buildBeneficiaryCardHTML(r) {
+        const isChecked = selectedBatchIds.has(r.id);
+        const readOnly = isReadOnlyUser();
+        const lockedForNonSuper = r.sentToDrda && !isSuperMaster();
+
+        const statusBadge = r.sentToDrda
+          ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-indigo-100 text-indigo-800">📤 Sent to DRDA (${escapeHtml(r.drdaDate || '')})</span>`
+          : r.status === 'eligible'
+          ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800">✅ योग्य</span>`
+          : r.status === 'ineligible'
+          ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-red-100 text-red-800">❌ अयोग्य</span>`
+          : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800">⏳ लंबित</span>`;
+
+        // 3-Page Form PDF Button inside Sent to DRDA tab
+        const drdaFormBtnHTML = r.sentToDrda
+          ? `<button type="button" data-action="download-3page-pdf" data-id="${escapeHtml(r.id)}" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-extrabold shadow-sm cursor-pointer">📄 3-पेज फॉर्म PDF</button>`
+          : '';
+
+        let actionButtonsHTML = '';
+        if (!readOnly && !lockedForNonSuper) {
+          if (r.status === 'pending') {
+            actionButtonsHTML = `
+              <button type="button" data-action="mark-eligible" data-id="${escapeHtml(r.id)}" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer">✅ योग्य करें</button>
+              <button type="button" data-action="mark-ineligible" data-id="${escapeHtml(r.id)}" class="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer">❌ अयोग्य</button>
+            `;
+          } else {
+            const drdaToggleBtn =
+              r.status === 'eligible' && isSuperMaster()
+                ? r.sentToDrda
+                  ? `<button type="button" data-action="revert-drda" data-id="${escapeHtml(r.id)}" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer">↩ वापस योग्य में लाएं</button>`
+                  : `<button type="button" data-action="send-drda" data-id="${escapeHtml(r.id)}" class="px-3 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold cursor-pointer">📤 Sent to DRDA भेजें</button>`
+                : '';
+
+            const backPendingBtn = !r.sentToDrda
+              ? `<button type="button" data-action="mark-pending" data-id="${escapeHtml(r.id)}" class="px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold cursor-pointer">↩ लंबित में भेजें</button>`
+              : '';
+
+            actionButtonsHTML = `${drdaFormBtnHTML} ${drdaToggleBtn} ${backPendingBtn}`;
+          }
+        } else {
+          actionButtonsHTML = `${drdaFormBtnHTML} ${r.sentToDrda ? '<span class="text-[11px] font-bold text-slate-500">🔒 DRDA लॉक</span>' : ''}`;
+        }
+
+        const editBtnHTML =
+          !readOnly && !lockedForNonSuper
+            ? `<button type="button" data-action="edit-record" data-id="${escapeHtml(r.id)}" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">✏️ विवरण / चौहद्दी</button>`
+            : '';
+
+        return `
+          <div class="bg-white rounded-2xl border ${isChecked ? 'border-emerald-600 ring-2 ring-emerald-200' : 'border-slate-200'} shadow-sm p-4 flex flex-col justify-between gap-3">
+            <div class="space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" data-batch-id="${escapeHtml(r.id)}" class="w-4 h-4 accent-emerald-700" ${isChecked ? 'checked' : ''} />
+                  <span class="font-mono text-xs font-bold text-emerald-800">${escapeHtml(r.id)}</span>
+                </label>
+                <div class="flex items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded-lg text-[11px] font-extrabold bg-slate-100 text-slate-700">${escapeHtml(r.category)}</span>
+                  ${statusBadge}
+                </div>
+              </div>
+
+              <div>
+                <div class="text-sm sm:text-base font-extrabold text-slate-900">${escapeHtml(r.name)}</div>
+                <div class="text-xs text-slate-600 font-semibold">पिता/पति: ${escapeHtml(r.fatherHusband || '—')} • पंचायत: <span class="text-emerald-800 font-bold">${escapeHtml(r.panchayat)}</span></div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                <div><span class="text-slate-500">प्राथमिकता:</span> <strong>${escapeHtml(r.priority || '—')}</strong></div>
+                <div><span class="text-slate-500">आधार:</span> <strong class="text-emerald-900">${escapeHtml(r.aadhaar || '—')}</strong></div>
+                <div class="col-span-2 truncate"><span class="text-slate-500">जॉब कार्ड:</span> <strong class="font-mono">${escapeHtml(r.jobCard || '—')}</strong></div>
+                <div class="col-span-2 text-[11px] text-slate-700">
+                  <strong>चौहद्दी:</strong> उ०- ${escapeHtml(r.north || '-')} | द०- ${escapeHtml(r.south || '-')} | पू०- ${escapeHtml(r.east || '-')} | प०- ${escapeHtml(r.west || '-')}
+                </div>
+                <div class="col-span-2 text-[11px] text-slate-700">
+                  <strong>खाता/खेसरा:</strong> ${escapeHtml(r.khataKhesra || '—')}
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+              ${editBtnHTML}
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${actionButtonsHTML}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderBeneficiaryCards() {
+        const list = getFilteredRecords();
+        const container = document.getElementById('records-cards-container');
+        const bulkDrdaBtn = document.getElementById('btn-bulk-send-drda');
+
+        if (activeNavTab === 'verified' && isSuperMaster()) {
+          bulkDrdaBtn.classList.remove('hidden');
+        } else {
+          bulkDrdaBtn.classList.add('hidden');
+        }
+
+        document.getElementById('cnt-selected-batch').textContent = selectedBatchIds.size;
+
+        if (list.length === 0) {
+          container.innerHTML = `
+            <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500 font-bold text-sm">
+              चयनित फ़िल्टर के अनुसार इस सूची में कोई लाभुक उपलब्ध नहीं है।
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = list.map((r) => buildBeneficiaryCardHTML(r)).join('');
+      }
+
+      // Card Actions Delegation
+      document.getElementById('records-cards-container').addEventListener('change', (ev) => {
+        const cb = ev.target.closest('[data-batch-id]');
+        if (cb) {
+          const id = cb.dataset.batchId;
+          if (cb.checked) selectedBatchIds.add(id);
+          else selectedBatchIds.delete(id);
+          document.getElementById('cnt-selected-batch').textContent = selectedBatchIds.size;
+        }
+      });
+
+      document.getElementById('chk-batch-all').addEventListener('change', (ev) => {
+        const list = getFilteredRecords();
+        if (ev.target.checked) {
+          list.forEach((r) => selectedBatchIds.add(r.id));
+        } else {
+          list.forEach((r) => selectedBatchIds.delete(r.id));
+        }
+        renderBeneficiaryCards();
+      });
+
+      document.getElementById('records-cards-container').addEventListener('click', (ev) => {
+        const btn = ev.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+        const rec = state.records.find((x) => x.id === id);
+        if (!rec) return;
+
+        if (action === 'edit-record') {
+          openBeneficiaryModal(rec);
+        } else if (action === 'mark-eligible') {
+          rec.status = 'eligible';
+          rec.remark = rec.remark || 'योग्य';
+          pushToFirebase();
+          renderCurrentView();
+          showToast(`✅ ${rec.name} को योग्य किया गया`);
+        } else if (action === 'mark-ineligible') {
+          rec.status = 'ineligible';
+          rec.remark = rec.remark || 'अयोग्य';
+          pushToFirebase();
+          renderCurrentView();
+          showToast(`❌ ${rec.name} को अयोग्य किया गया`);
+        } else if (action === 'mark-pending') {
+          rec.status = 'pending';
+          pushToFirebase();
+          renderCurrentView();
+          showToast(`↩ ${rec.name} वापस लंबित सूची में`);
+        } else if (action === 'send-drda') {
+          if (!isSuperMaster()) return;
+          rec.sentToDrda = true;
+          rec.drdaDate = new Date().toLocaleDateString('hi-IN');
+          pushToFirebase();
+          renderCurrentView();
+          showToast(`📤 ${rec.name} को Sent to DRDA भेजा गया`);
+        } else if (action === 'revert-drda') {
+          if (!isSuperMaster()) return;
+          rec.sentToDrda = false;
+          rec.drdaDate = '';
+          pushToFirebase();
+          renderCurrentView();
+          showToast(`↩ ${rec.name} को वापस योग्य सूची में लाया गया`);
+        } else if (action === 'download-3page-pdf') {
+          downloadBeneficiary3PageFormPdf(id);
+        }
+      });
+
+      // Bulk Send to DRDA
+      document.getElementById('btn-bulk-send-drda').addEventListener('click', () => {
+        if (!isSuperMaster()) return;
+        const todayStr = new Date().toLocaleDateString('hi-IN');
+        let count = 0;
+        state.records.forEach((r) => {
+          if (selectedBatchIds.has(r.id) && r.status === 'eligible' && !r.sentToDrda) {
+            r.sentToDrda = true;
+            r.drdaDate = todayStr;
+            count++;
+          }
+        });
+        if (count === 0) {
+          showToast('⚠️ कृपया पहले योग्य लाभुकों को चेकबॉक्स से चुनें।', 'error');
+          return;
+        }
+        selectedBatchIds.clear();
+        pushToFirebase();
+        renderCurrentView();
+        showToast(`📤 ${count} योग्य लाभुकों को Sent to DRDA भेजा गया!`);
+      });
+
+      // Beneficiary Edit/Add Modal
+      function openBeneficiaryModal(rec = null) {
+        const modal = document.getElementById('modal-beneficiary');
+        if (rec) {
+          document.getElementById('modal-ben-title').textContent = `लाभुक विवरण संपादन — ${rec.name}`;
+          document.getElementById('edit-rec-id').value = rec.id;
+          document.getElementById('edit-name').value = rec.name || '';
+          document.getElementById('edit-father').value = rec.fatherHusband || '';
+          document.getElementById('edit-regid').value = rec.id || '';
+          document.getElementById('edit-panchayat').value = rec.panchayat || '';
+          document.getElementById('edit-village').value = rec.village || '';
+          document.getElementById('edit-category').value = normalizeCategory(rec.category);
+          document.getElementById('edit-priority').value = rec.priority || '';
+          document.getElementById('edit-jobcard').value = rec.jobCard || '';
+          document.getElementById('edit-aadhaar').value = rec.aadhaar || '';
+          document.getElementById('edit-khatakhesra').value = rec.khataKhesra || '';
+          document.getElementById('edit-north').value = rec.north || '';
+          document.getElementById('edit-south').value = rec.south || '';
+          document.getElementById('edit-east').value = rec.east || '';
+          document.getElementById('edit-west').value = rec.west || '';
+          document.getElementById('edit-status').value = rec.status || 'pending';
+          document.getElementById('edit-remark').value = rec.remark || '';
+        } else {
+          document.getElementById('modal-ben-title').textContent = 'नया लाभुक जोड़ें';
+          document.getElementById('form-beneficiary').reset();
+          document.getElementById('edit-rec-id').value = '';
+          document.getElementById('edit-status').value = 'eligible';
+        }
+        modal.classList.remove('hidden');
+      }
+
+      document.getElementById('btn-add-new-record').addEventListener('click', () => openBeneficiaryModal(null));
+      document.getElementById('btn-close-ben-modal').addEventListener('click', () => {
+        document.getElementById('modal-beneficiary').classList.add('hidden');
+      });
+      document.getElementById('btn-cancel-ben-modal').addEventListener('click', () => {
+        document.getElementById('modal-beneficiary').classList.add('hidden');
+      });
+
+      document.getElementById('form-beneficiary').addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        const origId = document.getElementById('edit-rec-id').value;
+        const newId = document.getElementById('edit-regid').value.trim();
+        const payload = {
+          id: newId || String(Date.now()),
+          name: document.getElementById('edit-name').value.trim(),
+          fatherHusband: document.getElementById('edit-father').value.trim(),
+          panchayat: document.getElementById('edit-panchayat').value.trim().toUpperCase(),
+          village: document.getElementById('edit-village').value.trim(),
+          category: document.getElementById('edit-category').value,
+          priority: document.getElementById('edit-priority').value.trim(),
+          jobCard: document.getElementById('edit-jobcard').value.trim(),
+          aadhaar: document.getElementById('edit-aadhaar').value.trim(),
+          khataKhesra: document.getElementById('edit-khatakhesra').value.trim(),
+          north: document.getElementById('edit-north').value.trim(),
+          south: document.getElementById('edit-south').value.trim(),
+          east: document.getElementById('edit-east').value.trim(),
+          west: document.getElementById('edit-west').value.trim(),
+          status: document.getElementById('edit-status').value,
+          remark: document.getElementById('edit-remark').value.trim()
+        };
+
+        if (origId) {
+          const idx = state.records.findIndex((r) => r.id === origId);
+          if (idx !== -1) state.records[idx] = { ...state.records[idx], ...payload };
+        } else {
+          state.records.unshift({ ...payload, sentToDrda: false, drdaDate: '' });
+          state.hasRealData = true;
+        }
+
+        document.getElementById('modal-beneficiary').classList.add('hidden');
+        populatePanchayatFilter();
+        pushToFirebase();
+        renderCurrentView();
+        showToast('✅ लाभुक विवरण सुरक्षित सेव हो गया');
+      });
+
+      // Split Khata and Khesra cleanly
+      function splitKhataKhesraParts(rawVal) {
+        const s = String(rawVal || '').trim();
+        if (!s) return { khata: '', khesra: '' };
+        const khataMatch = s.match(new RegExp('(?:खाता|khata)[^0-9a-zA-Z]*([0-9a-zA-Z/-]+)', 'i'));
+        const khesraMatch = s.match(new RegExp('(?:खेसरा|खसरा|khesra|khasra|plot)[^0-9a-zA-Z]*([0-9a-zA-Z/-]+)', 'i'));
+        if (khataMatch || khesraMatch) {
+          return {
+            khata: khataMatch ? khataMatch[1] : '',
+            khesra: khesraMatch ? khesraMatch[1] : ''
+          };
+        }
+        if (s.includes('/')) {
+          const parts = s.split('/');
+          return { khata: (parts[0] || '').trim(), khesra: parts.slice(1).join('/').trim() };
+        }
+        return { khata: s, khesra: '' };
+      }
+
+      // 3-Page Official Form PDF Download (Page 1: Registration Form, Page 2: Nazri Naksha & Chauhaddi, Page 3: Affidavit)
+      function downloadBeneficiary3PageFormPdf(recId) {
+        const r = state.records.find((item) => item.id === recId);
+        if (!r) return;
+
+        const panName = escapeHtml(r.panchayat || '');
+        const villageName = escapeHtml(r.village || r.panchayat || '');
+        const regId = escapeHtml(r.id || '');
+        const benName = escapeHtml(r.name || '');
+        const fatherName = escapeHtml(r.fatherHusband || '');
+        const catName = escapeHtml(r.category || '');
+        const priorityVal = escapeHtml(r.priority || '');
+        const aadhaarVal = escapeHtml(r.aadhaar || '');
+        const jcVal = escapeHtml(r.jobCard || '');
+        const khataKhesraRaw = String(r.khataKhesra || '').trim();
+        const khataKhesraEsc = escapeHtml(khataKhesraRaw);
+        const parts = splitKhataKhesraParts(khataKhesraRaw);
+        const khataEsc = escapeHtml(parts.khata);
+        const khesraEsc = escapeHtml(parts.khesra);
+        const northVal = escapeHtml(r.north || '');
+        const southVal = escapeHtml(r.south || '');
+        const eastVal = escapeHtml(r.east || '');
+        const westVal = escapeHtml(r.west || '');
+
+        const sahayakObj = getSahayakForPanchayat(r.panchayat);
+        const sahayakName = sahayakObj ? escapeHtml(sahayakObj.name) : '';
+        const sigsAllowed = state.digitalSignaturesEnabled !== false;
+        const sahayakSigImg =
+          sigsAllowed && sahayakObj && sahayakObj.signature
+            ? `<img src="${sahayakObj.signature}" class="sig-transparent" style="height:28px; margin:0 auto;" />`
+            : `<div style="height:24px;"></div>`;
+        const bdoSigImg =
+          sigsAllowed && state.bdoSignature
+            ? `<img src="${state.bdoSignature}" class="sig-transparent" style="height:28px; margin:0 auto;" />`
+            : `<div style="height:24px;"></div>`;
+
+        const htmlContent = `
+          <div style="font-family:'Noto Sans Devanagari',sans-serif; color:#000; background:#fff; font-size:11px; line-height:1.45;">
+            <!-- PAGE 1: REGISTRATION FORM -->
+            <div style="padding:10mm 12mm; min-height:275mm; box-sizing:border-box; page-break-after:always;">
+              <div style="text-align:center; border-bottom:1.5px solid #000; padding-bottom:5px; margin-bottom:8px;">
+                <div style="font-size:14px; font-weight:800;">प्रधान मंत्री आवास योजना-ग्रामीण (Pradhan Mantri Awaas Yojana-Gramin)</div>
+                <div style="font-size:12px; font-weight:700;">कार्यालय, प्रखण्ड विकास पदाधिकारी, खिजरसराय, गया।</div>
+                <div style="font-size:11px; font-weight:700; margin-top:2px;">आवास प्लस 2.0 (2024) Registration Form — ग्राम सभा द्वारा पारित योग्य लाभार्थी का निबंधन प्रपत्र</div>
+              </div>
+
+              <table style="width:100%; border-collapse:collapse; margin-bottom:8px;">
+                <tr>
+                  <td style="border:1px solid #000; padding:5px; width:50%;"><strong>पंचायत:</strong> ${panName}</td>
+                  <td style="border:1px solid #000; padding:5px; width:50%;"><strong>Awaas+ ID:</strong> ${regId}</td>
+                </tr>
+                <tr>
+                  <td style="border:1px solid #000; padding:5px;"><strong>Beneficiary Name:</strong> ${benName}</td>
+                  <td style="border:1px solid #000; padding:5px;"><strong>ग्राम:</strong> ${villageName} &nbsp;|&nbsp; <strong>Session:</strong> 2026-27</td>
+                </tr>
+                <tr>
+                  <td style="border:1px solid #000; padding:5px;"><strong>Priority No.:</strong> ${priorityVal} &nbsp;|&nbsp; <strong>कोटि:</strong> ${catName}</td>
+                  <td style="border:1px solid #000; padding:5px;"><strong>Father/Husband Name:</strong> ${fatherName}</td>
+                </tr>
+                <tr>
+                  <td style="border:1px solid #000; padding:5px;"><strong>Aadhar No.:</strong> ${aadhaarVal}</td>
+                  <td style="border:1px solid #000; padding:5px;"><strong>Job Card No.:</strong> ${jcVal}</td>
+                </tr>
+                <tr>
+                  <td style="border:1px solid #000; padding:5px;"><strong>खाता / खेसरा (Plot No.):</strong> ${khataKhesraEsc}</td>
+                  <td style="border:1px solid #000; padding:5px;"><strong>Person With Disability:</strong> No &nbsp;|&nbsp; <strong>Illness:</strong> None</td>
+                </tr>
+                <tr>
+                  <td colspan="2" style="border:1px solid #000; padding:5px;">
+                    <strong>House Site Details:</strong> Site Allotted By Govt: NO &nbsp;|&nbsp; No Encroachment Land &nbsp;|&nbsp; Extent: 25+ Sq. Meter
+                  </td>
+                </tr>
+                <tr>
+                  <td colspan="2" style="border:1px solid #000; padding:5px;">
+                    <strong>Bank Account Details:</strong> Bank Name: _______________________ &nbsp; IFSC: _______________ &nbsp; A/C No: _______________________
+                  </td>
+                </tr>
+              </table>
+
+              <div style="border:1px solid #000; padding:7px; margin-top:10px; font-size:10.5px;">
+                लाभुक का आधार संख्या एवं खाता संख्या सही है, भौतिक सत्यापन मेरे द्वारा किया गया है, इन्हें पूर्व में आवास योजना का लाभ प्राप्त नहीं है, पंजीकरण कर भुगतान किया जा सकता है।
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-top:34px; text-align:center;">
+                <div style="width:30%;">
+                  <div style="height:28px;"></div>
+                  <div style="border-top:1px solid #000; padding-top:3px; font-weight:700;">लाभुक का हस्ताक्षर / अंगूठे का निशान</div>
+                </div>
+                <div style="width:32%;">
+                  ${sahayakSigImg}
+                  <div style="font-size:10px; font-weight:700;">${sahayakName}</div>
+                  <div style="border-top:1px solid #000; padding-top:3px; font-weight:700;">ग्रामीण आवास सहायक, ${panName}</div>
+                </div>
+                <div style="width:30%;">
+                  ${bdoSigImg}
+                  <div style="border-top:1px solid #000; padding-top:3px; font-weight:700;">प्रति-हस्ताक्षर<br/>प्रखण्ड विकास पदाधिकारी, खिजरसराय</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- PAGE 2: NAZRI NAKSHA & CHAUHADDI CERTIFICATE -->
+            <div style="padding:10mm 12mm; min-height:275mm; box-sizing:border-box; page-break-after:always;">
+              <div style="text-align:center; border-bottom:1.5px solid #000; padding-bottom:5px; margin-bottom:10px;">
+                <div style="font-size:14px; font-weight:800;">प्रधान मंत्री आवास योजना-ग्रामीण (Awas Plus 2.0) 2024</div>
+                <div style="font-size:12px; font-weight:700; margin-top:2px;">प्रस्तावित आवास स्थल का नजरी नक्शा एवं चौहद्दी प्रमाण-पत्र</div>
+              </div>
+
+              <div style="font-weight:700; margin-bottom:4px;">1. लाभार्थी एवं स्थल का सामान्य विवरण</div>
+              <table style="width:100%; border-collapse:collapse; margin-bottom:10px;">
+                <tr>
+                  <td style="border:1px solid #000; padding:5px; width:50%;"><strong>लाभार्थी का नाम:</strong> ${benName}</td>
+                  <td style="border:1px solid #000; padding:5px; width:50%;"><strong>पिता/पति का नाम:</strong> ${fatherName}</td>
+                </tr>
+                <tr>
+                  <td style="border:1px solid #000; padding:5px;"><strong>PMAY(G) ID:</strong> ${regId}</td>
+                  <td style="border:1px solid #000; padding:5px;"><strong>वित्तीय वर्ष:</strong> 2026-27</td>
+                </tr>
+                <tr>
+                  <td style="border:1px solid #000; padding:5px;"><strong>ग्राम/टोला/मोहल्ला:</strong> ${villageName}</td>
+                  <td style="border:1px solid #000; padding:5px;"><strong>ग्राम पंचायत:</strong> ${panName}</td>
+                </tr>
+                <tr>
+                  <td style="border:1px solid #000; padding:5px;"><strong>प्रखंड:</strong> खिजरसराय</td>
+                  <td style="border:1px solid #000; padding:5px;"><strong>जिला:</strong> गया</td>
+                </tr>
+                <tr>
+                  <td style="border:1px solid #000; padding:5px;"><strong>खाता सं./ खसरा (प्लॉट) सं.:</strong> ${khataKhesraEsc}</td>
+                  <td style="border:1px solid #000; padding:5px;"><strong>प्रस्तावित आवास क्षेत्रफल:</strong> 25 वर्गमीटर / 269 वर्गफीट</td>
+                </tr>
+              </table>
+
+              <div style="font-weight:700; margin-bottom:4px;">2. प्रस्तावित आवास स्थल का नजरी नक्शा (हस्तनिर्मित रेखाचित्र)</div>
+              <div style="border:1.5px solid #000; height:115mm; padding:10px; position:relative; margin-bottom:10px;">
+                <div style="position:absolute; top:8px; right:14px; text-align:center; font-size:10px; font-weight:700; line-height:1.2;">
+                  उत्तर<br/>↑<br/>पश्चिम ← &nbsp; → पूर्व<br/>↓<br/>दक्षिण
+                </div>
+                <div style="text-align:center; color:#555; margin-top:48mm; font-size:11px;">
+                  (प्रस्तावित आवास भूमि, मुख्य मार्ग एवं आसपास के प्रमुख स्थलों का रेखाचित्र)
+                </div>
+              </div>
+
+              <div style="font-weight:700; margin-bottom:4px;">3. प्रस्तावित भूमि की चौहद्दी (सीमा विवरण)</div>
+              <table style="width:100%; border-collapse:collapse; margin-bottom:10px; text-align:center;">
+                <tr style="background:#f3f4f6;">
+                  <th style="border:1px solid #000; padding:5px; width:25%;">उत्तर (North)</th>
+                  <th style="border:1px solid #000; padding:5px; width:25%;">दक्षिण (South)</th>
+                  <th style="border:1px solid #000; padding:5px; width:25%;">पूर्व (East)</th>
+                  <th style="border:1px solid #000; padding:5px; width:25%;">पश्चिम (West)</th>
+                </tr>
+                <tr>
+                  <td style="border:1px solid #000; padding:7px; font-weight:700;">${northVal || '—'}</td>
+                  <td style="border:1px solid #000; padding:7px; font-weight:700;">${southVal || '—'}</td>
+                  <td style="border:1px solid #000; padding:7px; font-weight:700;">${eastVal || '—'}</td>
+                  <td style="border:1px solid #000; padding:7px; font-weight:700;">${westVal || '—'}</td>
+                </tr>
+              </table>
+
+              <div style="font-size:10.5px; margin-bottom:24px;">
+                <strong>4. घोषणा एवं भौतिक सत्यापन:</strong> प्रमाणित किया जाता है कि उपरोक्त दर्शायी गई भूमि / स्थल लाभार्थी के वैध स्वामित्व एवं दखल-कब्जे में है तथा किसी भी प्रकार के भूमि विवाद से मुक्त है। नजरी नक्शा एवं चौहद्दी का मिलान स्थल पर भौतिक रूप से सही पाया गया है।
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:flex-end; text-align:center;">
+                <div style="width:40%;">
+                  <div style="height:28px;"></div>
+                  <div style="border-top:1px solid #000; padding-top:3px; font-weight:700;">लाभार्थी के हस्ताक्षर / अंगूठे का निशान</div>
+                </div>
+                <div style="width:42%;">
+                  ${sahayakSigImg}
+                  <div style="font-size:10px; font-weight:700;">${sahayakName}</div>
+                  <div style="border-top:1px solid #000; padding-top:3px; font-weight:700;">ग्रामीण आवास सहायक (हस्ताक्षर एवं मुहर)</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- PAGE 3: BENEFICIARY AFFIDAVIT -->
+            <div style="padding:10mm 12mm; min-height:275mm; box-sizing:border-box;">
+              <div style="text-align:center; border-bottom:1.5px solid #000; padding-bottom:5px; margin-bottom:8px;">
+                <div style="font-size:14px; font-weight:800;">प्रधान मंत्री आवास योजना-ग्रामीण (Awas Plus 2.0) 2024</div>
+                <div style="font-size:12px; font-weight:700;">लाभ प्राप्त करने वाले लाभार्थी का शपथ-पत्र</div>
+              </div>
+
+              <p style="margin-bottom:8px; text-align:justify;">
+                मैं <strong>${benName}</strong>, पिता/पति <strong>${fatherName}</strong>, PMAY(G) Awaas+ 2.0 ID: <strong>${regId}</strong>, वित्तीय वर्ष: <strong>2026-27</strong>, कोटि: <strong>${catName}</strong>, ग्राम/टोला: <strong>${villageName}</strong>, ग्राम पंचायत: <strong>${panName}</strong>, प्रखण्ड- <strong>खिजरसराय</strong>, अनुमण्डल- <strong>नीमचक बथानी</strong>, जिला- <strong>गया</strong> का स्थायी निवासी हूँ। मैं यह सच-सच हलफन बयान करता / करती हूँ-
+              </p>
+
+              <ol style="margin:0 0 8px 18px; padding:0; font-size:10.3px; line-height:1.42;">
+                <li>मेरे पास पक्की छत और / या पक्की दीवारों वाले मकान नहीं है।</li>
+                <li>मेरे पास दो या दो से अधिक कमरों के मकान नहीं है।</li>
+                <li>मेरे पास मोटरयुक्त तिपहिया / चौपहिया वाहन नहीं है।</li>
+                <li>मेरे पास मशीनी तिपहिया / चौपहिया कृषि उपकरण इत्यादि नहीं है।</li>
+                <li>मेरे पास 50,000 रु० अथवा इससे अधिक ऋण सीमा वाले किसान क्रेडिट कार्ड नहीं है।</li>
+                <li>मेरे परिवार में कोई सदस्य सरकारी कर्मचारी नहीं है।</li>
+                <li>सरकार के पास पंजीकृत गैर-कृषि उद्यमवाले परिवार नहीं है।</li>
+                <li>मेरे परिवार का कोई भी सदस्य 15,000 रु० से अधिक प्रति माह नहीं कमा रहा है।</li>
+                <li>मेरे परिवार द्वारा कोई आयकर नहीं दिया जाता है।</li>
+                <li>मेरे परिवार द्वारा कोई व्यवसाय कर नहीं दिया जाता है।</li>
+                <li>मेरे परिवार के पास 2.5 एकड़ या इससे अधिक सिंचित भूमि नहीं है।</li>
+                <li>मेरे परिवार के पास 5 एकड़ से अधिक असिंचित भूमि नहीं है।</li>
+                <li>मुझे या मेरे परिवार के किसी भी सदस्य को पूर्व में इंदिरा आवास अथवा अन्य किसी सरकारी आवास योजना अन्तर्गत किसी तरह का सहायता अनुदान या लाभ प्राप्त नहीं हुआ है।</li>
+                <li>मुझे या मेरे परिवार में किसी सदस्य का पूर्व में कोई भी पक्का मकान उपलब्ध नहीं है तथा किसी अन्य पंचायत / स्थान पर भी कोई मेरा पक्का मकान नहीं है।</li>
+              </ol>
+
+              <p style="margin-bottom:6px; font-size:10.5px;">
+                यह कि मेरे पास प्रधानमंत्री आवास योजना अन्तर्गत आवास बनाने हेतु कम से कम निजी जमीन 25 वर्गमीटर / 269 वर्गफीट उपलब्ध है, जिस पर मेरा शांतिपूर्वक दखल कब्जा है एवं इसी भूमि पर आवास निर्माण करूंगा/करूंगी। जिसका विवरण इस प्रकार है:-
+              </p>
+
+              <table style="width:100%; border-collapse:collapse; margin-bottom:8px; font-size:10.5px;">
+                <tr>
+                  <td style="border:1px solid #000; padding:4px;"><strong>खाता संख्या:</strong> ${khataEsc || khataKhesraEsc}</td>
+                  <td style="border:1px solid #000; padding:4px;"><strong>खेसरा संख्या:</strong> ${khesraEsc || '—'}</td>
+                  <td style="border:1px solid #000; padding:4px;"><strong>रकवा:</strong> 25+ वर्गमीटर</td>
+                </tr>
+                <tr>
+                  <td colspan="3" style="border:1px solid #000; padding:4px;">
+                    <strong>चौहद्दी :-</strong> &nbsp; उत्तर: <strong>${northVal || '—'}</strong> &nbsp;|&nbsp; दक्षिण: <strong>${southVal || '—'}</strong> &nbsp;|&nbsp; पूरब: <strong>${eastVal || '—'}</strong> &nbsp;|&nbsp; पश्चिम: <strong>${westVal || '—'}</strong>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="font-size:10.3px; margin-bottom:24px;">
+                मैं घोषणा करता / करती हूँ कि कंडिका 01 से 14 तक उपरोक्त बिन्दु सत्य है। और यदि भविष्य में गलत पाया जाता है तो मैं उचित कानूनी कार्रवाई के लिए दोषी होऊँगा तथा इस मद में मेरे द्वारा ली गई राशि ब्याज सहित मुझसे वसूलनीय होगी।
+              </p>
+
+              <div style="text-align:right; margin-top:16px;">
+                <div style="display:inline-block; width:45%; text-align:center;">
+                  <div style="height:26px;"></div>
+                  <div style="border-top:1px solid #000; padding-top:3px; font-weight:700;">लाभार्थी का हस्ताक्षर / अंगूठा का निशान</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        const wrapper = document.createElement('div');
+        wrapper.innerHTML = htmlContent;
+        const safeName = String(r.name || 'Beneficiary').replace(new RegExp('[^a-zA-Z0-9_\\u0900-\\u097F]+', 'g'), '_');
+
+        showToast(`⏳ ${r.name} का 3-पेज फॉर्म PDF डाउनलोड हो रहा है...`, 'info');
+
+        if (typeof html2pdf !== 'undefined') {
+          html2pdf()
+            .set({
+              margin: 0,
+              filename: `${r.id}_${safeName}_3Page_Form.pdf`,
+              image: { type: 'jpeg', quality: 0.98 },
+              html2canvas: { scale: 2, useCORS: true },
+              jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            })
+            .from(wrapper)
+            .save()
+            .then(() => showToast(`✅ ${r.name} का 3-पेज फॉर्म PDF डाउनलोड पूरा हुआ`));
+        } else {
+          const win = window.open('', '_blank');
+          if (win) {
+            win.document.write(`<html><head><title>${r.id}_3Page_Form</title></head><body>${htmlContent}</body></html>`);
+            win.document.close();
+            setTimeout(() => win.print(), 300);
+          }
+        }
+      }
+
+      // Eligible Sanction Proforma PDF Export (12-Column Auto-Fit + Page Counter if > 1 Page)
+      function printAwasSanctionProforma() {
+        const panFilter = document.getElementById('f-filter-panchayat').value;
+        const catFilter = document.getElementById('f-filter-category').value;
+
+        let eligibleList = getRoleVisibleRecords().filter((r) => r.status === 'eligible');
+        if (selectedBatchIds.size > 0) {
+          eligibleList = eligibleList.filter((r) => selectedBatchIds.has(r.id));
+        } else {
+          if (panFilter !== 'ALL') eligibleList = eligibleList.filter((r) => String(r.panchayat).toUpperCase() === panFilter);
+          if (catFilter !== 'ALL') eligibleList = eligibleList.filter((r) => normalizeCategory(r.category) === catFilter);
+        }
+
+        if (eligibleList.length === 0) {
+          showToast('⚠️ प्रपत्र हेतु कोई योग्य लाभुक नहीं मिला।', 'error');
+          return;
+        }
+
+        const panTitle = panFilter === 'ALL' ? 'सभी पंचायत' : panFilter;
+        const catTitle = catFilter === 'ALL' ? 'सभी कोटि' : catFilter;
+        const sigsAllowed = state.digitalSignaturesEnabled !== false;
+
+        const firstSah = panFilter !== 'ALL' ? getSahayakForPanchayat(panFilter) : null;
+        const sahSig =
+          sigsAllowed && firstSah && firstSah.signature
+            ? `<img src="${firstSah.signature}" class="sig-transparent" style="height:26px; margin:0 auto;" />`
+            : `<div style="height:24px;"></div>`;
+        const supSig =
+          sigsAllowed && state.supervisorSignature
+            ? `<img src="${state.supervisorSignature}" class="sig-transparent" style="height:26px; margin:0 auto;" />`
+            : `<div style="height:24px;"></div>`;
+        const bdoSig =
+          sigsAllowed && state.bdoSignature
+            ? `<img src="${state.bdoSignature}" class="sig-transparent" style="height:26px; margin:0 auto;" />`
+            : `<div style="height:24px;"></div>`;
+
+        const rowsHtml = eligibleList
+          .map(
+            (r, idx) => `
+            <tr>
+              <td style="border:1px solid #000; padding:3px; text-align:center; font-weight:700;">${idx + 1}</td>
+              <td style="border:1px solid #000; padding:3px; font-weight:700;">${escapeHtml(r.panchayat)}</td>
+              <td style="border:1px solid #000; padding:3px; text-align:center; font-weight:700;">${escapeHtml(r.category)}</td>
+              <td style="border:1px solid #000; padding:3px; font-family:monospace; font-size:9.5px;">${escapeHtml(r.id)}</td>
+              <td style="border:1px solid #000; padding:3px; font-weight:700;">${escapeHtml(r.name)}</td>
+              <td style="border:1px solid #000; padding:3px;">${escapeHtml(r.fatherHusband)}</td>
+              <td style="border:1px solid #000; padding:3px; text-align:center; font-weight:700;">${escapeHtml(r.priority || '')}</td>
+              <td style="border:1px solid #000; padding:3px; font-family:monospace; font-size:9px;">${escapeHtml(r.jobCard || '')}</td>
+              <td style="border:1px solid #000; padding:3px; font-family:monospace; font-size:9.5px;">${escapeHtml(r.aadhaar || '')}</td>
+              <td style="border:1px solid #000; padding:0;">
+                <div style="border-bottom:1px solid #000; padding:1px 3px; font-size:9px;"><strong>उ०-</strong> ${escapeHtml(r.north || '')}</div>
+                <div style="border-bottom:1px solid #000; padding:1px 3px; font-size:9px;"><strong>द०-</strong> ${escapeHtml(r.south || '')}</div>
+                <div style="border-bottom:1px solid #000; padding:1px 3px; font-size:9px;"><strong>पू०-</strong> ${escapeHtml(r.east || '')}</div>
+                <div style="padding:1px 3px; font-size:9px;"><strong>प०-</strong> ${escapeHtml(r.west || '')}</div>
+              </td>
+              <td style="border:1px solid #000; padding:3px; font-size:9.5px;">${escapeHtml(r.khataKhesra || '')}</td>
+              <td style="border:1px solid #000; padding:3px; font-size:9.5px;">${escapeHtml(r.remark || 'योग्य')}</td>
+            </tr>
+          `
+          )
+          .join('');
+
+        const docHtml = `
+          <div style="font-family:'Noto Sans Devanagari',sans-serif; color:#000; background:#fff; padding:6mm;">
+            <div style="text-align:center; font-size:14px; font-weight:800; margin-bottom:4px;">
+              प्रधानमंत्री आवास योजना-ग्रामीण (Awas Plus 2.0) 2026-27 अंतर्गत प्रखंडो से आवास स्वीकृति हेतु प्रपत्र ।
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700; margin-bottom:6px;">
+              <div>प्रखण्ड- खिजरसराय</div>
+              <div>पंचायत- ${escapeHtml(panTitle)}</div>
+              <div>कोटि- ${escapeHtml(catTitle)}</div>
+            </div>
+            <table style="width:100%; border-collapse:collapse; font-size:10px; table-layout:auto;">
+              <thead>
+                <tr style="background:#f3f4f6;">
+                  <th style="border:1px solid #000; padding:4px;">क्र० सं०</th>
+                  <th style="border:1px solid #000; padding:4px;">पंचायत</th>
+                  <th style="border:1px solid #000; padding:4px;">कोटि</th>
+                  <th style="border:1px solid #000; padding:4px;">निबंधन संख्या</th>
+                  <th style="border:1px solid #000; padding:4px;">लाभुक का नाम</th>
+                  <th style="border:1px solid #000; padding:4px;">पिता/पति का नाम</th>
+                  <th style="border:1px solid #000; padding:4px;">प्रा० क्र०</th>
+                  <th style="border:1px solid #000; padding:4px;">जॉब कार्ड संख्या</th>
+                  <th style="border:1px solid #000; padding:4px;">आधार संख्या</th>
+                  <th style="border:1px solid #000; padding:4px;">Proposed Site की चौहदी</th>
+                  <th style="border:1px solid #000; padding:4px;">खाता खेसरा</th>
+                  <th style="border:1px solid #000; padding:4px;">अभ्युक्ति</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+            <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-top:26px; font-size:11px; font-weight:700; text-align:center;">
+              <div style="width:30%;">${sahSig}<div style="border-top:1px solid #000; padding-top:3px;">ग्रामीण आवास सहायक का हस्ताक्षर</div></div>
+              <div style="width:30%;">${supSig}<div style="border-top:1px solid #000; padding-top:3px;">ग्रामीण आवास पर्यवेक्षक का हस्ताक्षर</div></div>
+              <div style="width:32%;">${bdoSig}<div style="border-top:1px solid #000; padding-top:3px;">प्रखण्ड विकास पदाधिकारी, खिजरसराय</div></div>
+            </div>
+          </div>
+        `;
+
+        const container = document.createElement('div');
+        container.innerHTML = docHtml;
+        showToast('⏳ योग्य स्वीकृति प्रपत्र PDF बन रहा है...', 'info');
+
+        if (typeof html2pdf !== 'undefined') {
+          html2pdf()
+            .set({
+              margin: [6, 6, 10, 6],
+              filename: `Khizarsarai_Yogy_Prapatra_${panTitle}_${catTitle}.pdf`,
+              image: { type: 'jpeg', quality: 0.98 },
+              html2canvas: { scale: 2, useCORS: true },
+              jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+            })
+            .from(container)
+            .toPdf()
+            .get('pdf')
+            .then((pdf) => {
+              const totalPages = pdf.internal.getNumberOfPages();
+              if (totalPages > 1) {
+                for (let i = 1; i <= totalPages; i++) {
+                  pdf.setPage(i);
+                  pdf.setFontSize(9);
+                  pdf.text(`Page ${i} / ${totalPages}`, pdf.internal.pageSize.getWidth() - 28, pdf.internal.pageSize.getHeight() - 4);
+                }
+              }
+            })
+            .save()
+            .then(() => showToast('✅ योग्य स्वीकृति प्रपत्र PDF डाउनलोड हो गया'));
+        }
+      }
+
+      function exportSanctionProformaExcel() {
+        const panFilter = document.getElementById('f-filter-panchayat').value;
+        const catFilter = document.getElementById('f-filter-category').value;
+
+        let eligibleList = getRoleVisibleRecords().filter((r) => r.status === 'eligible');
+        if (selectedBatchIds.size > 0) {
+          eligibleList = eligibleList.filter((r) => selectedBatchIds.has(r.id));
+        } else {
+          if (panFilter !== 'ALL') eligibleList = eligibleList.filter((r) => String(r.panchayat).toUpperCase() === panFilter);
+          if (catFilter !== 'ALL') eligibleList = eligibleList.filter((r) => normalizeCategory(r.category) === catFilter);
+        }
+
+        if (eligibleList.length === 0) {
+          showToast('⚠️ Excel हेतु कोई योग्य लाभुक नहीं मिला।', 'error');
+          return;
+        }
+
+        const sheetRows = eligibleList.map((r, idx) => {
+          const chauhaddi = [
+            `उ०- ${r.north || ''}`,
+            `द०- ${r.south || ''}`,
+            `पू०- ${r.east || ''}`,
+            `प०- ${r.west || ''}`
+          ].join(' | ');
+          return {
+            'क्र० सं०': idx + 1,
+            'पंचायत': r.panchayat || '',
+            'कोटि': r.category || '',
+            'निबंधन संख्या': r.id || '',
+            'लाभुक का नाम': r.name || '',
+            'पिता/पति का नाम': r.fatherHusband || '',
+            'प्राथमिकता क्रम': r.priority || '',
+            'जॉब कार्ड संख्या': r.jobCard || '',
+            'आधार संख्या': r.aadhaar || '',
+            'Proposed Site की चौहदी': chauhaddi,
+            'खाता खेसरा': r.khataKhesra || '',
+            'अभ्युक्ति': r.remark || 'योग्य'
+          };
+        });
+
+        const ws = XLSX.utils.json_to_sheet(sheetRows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Yogy_Prapatra');
+        XLSX.writeFile(wb, `Khizarsarai_Yogy_Prapatra_${panFilter}_${catFilter}.xlsx`);
+        showToast('✅ योग्य Excel फ़ाइल डाउनलोड हो गई');
+      }
+
+      function printIneligibleProformaPdf() {
+        let list = getRoleVisibleRecords().filter((r) => r.status === 'ineligible' || r.status === 'migration');
+        if (selectedBatchIds.size > 0) {
+          list = list.filter((r) => selectedBatchIds.has(r.id));
+        }
+        if (list.length === 0) {
+          showToast('⚠️ अयोग्य प्रपत्र हेतु कोई लाभुक नहीं मिला।', 'error');
+          return;
+        }
+
+        const rowsHtml = list
+          .map(
+            (r, idx) => `
+            <tr>
+              <td style="border:1px solid #000; padding:4px; text-align:center;">${idx + 1}</td>
+              <td style="border:1px solid #000; padding:4px;">${escapeHtml(r.panchayat)}</td>
+              <td style="border:1px solid #000; padding:4px;">${escapeHtml(r.village || '')}</td>
+              <td style="border:1px solid #000; padding:4px; font-family:monospace;">${escapeHtml(r.id)}</td>
+              <td style="border:1px solid #000; padding:4px; font-weight:700;">${escapeHtml(r.name)}</td>
+              <td style="border:1px solid #000; padding:4px;">${escapeHtml(r.fatherHusband)}</td>
+              <td style="border:1px solid #000; padding:4px; text-align:center;">${escapeHtml(r.category)}</td>
+              <td style="border:1px solid #000; padding:4px;">${escapeHtml(r.remark || 'अयोग्य')}</td>
+            </tr>
+          `
+          )
+          .join('');
+
+        const docHtml = `
+          <div style="font-family:'Noto Sans Devanagari',sans-serif; color:#000; background:#fff; padding:6mm;">
+            <div style="text-align:center; font-size:14px; font-weight:800; margin-bottom:6px;">
+              प्रधानमंत्री आवास योजना-ग्रामीण (Awas Plus 2.0) 2026-27 — अयोग्य लाभुक सूची (प्रखण्ड- खिजरसराय)
+            </div>
+            <table style="width:100%; border-collapse:collapse; font-size:10.5px;">
+              <thead>
+                <tr style="background:#f3f4f6;">
+                  <th style="border:1px solid #000; padding:4px;">क्र०</th>
+                  <th style="border:1px solid #000; padding:4px;">पंचायत</th>
+                  <th style="border:1px solid #000; padding:4px;">ग्राम</th>
+                  <th style="border:1px solid #000; padding:4px;">निबंधन संख्या</th>
+                  <th style="border:1px solid #000; padding:4px;">लाभुक का नाम</th>
+                  <th style="border:1px solid #000; padding:4px;">पिता/पति का नाम</th>
+                  <th style="border:1px solid #000; padding:4px;">कोटि</th>
+                  <th style="border:1px solid #000; padding:4px;">अयोग्यता का कारण</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        `;
+
+        const container = document.createElement('div');
+        container.innerHTML = docHtml;
+        if (typeof html2pdf !== 'undefined') {
+          html2pdf()
+            .set({
+              margin: 6,
+              filename: 'Khizarsarai_Ayogy_Prapatra.pdf',
+              image: { type: 'jpeg', quality: 0.98 },
+              html2canvas: { scale: 2 },
+              jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+            })
+            .from(container)
+            .save()
+            .then(() => showToast('✅ अयोग्य प्रपत्र PDF डाउनलोड हो गया'));
+        }
+      }
+
+      document.getElementById('btn-export-eligible-pdf').addEventListener('click', printAwasSanctionProforma);
+      document.getElementById('btn-export-eligible-excel').addEventListener('click', exportSanctionProformaExcel);
+      document.getElementById('btn-export-ineligible-pdf').addEventListener('click', printIneligibleProformaPdf);
+
+      // Excel / CSV / JSON Import
+      function pickCol(row, keys) {
+        const rowKeys = Object.keys(row || {});
+        for (const k of keys) {
+          const found = rowKeys.find((rk) =>
+            rk.toLowerCase().replace(new RegExp('[^a-z0-9\\u0900-\\u097F]', 'g'), '').includes(k)
+          );
+          if (found && row[found] !== undefined && row[found] !== null && String(row[found]).trim() !== '') {
+            return String(row[found]).trim();
+          }
+        }
+        return '';
+      }
+
+      document.getElementById('portal-file-upload').addEventListener('change', (ev) => {
+        const file = ev.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        const isJson = file.name.toLowerCase().endsWith('.json');
+
+        reader.onload = (e) => {
+          try {
+            let rows = [];
+            if (isJson) {
+              const parsed = JSON.parse(e.target.result);
+              rows = Array.isArray(parsed) ? parsed : parsed.records || [];
+            } else {
+              const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+              rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+            }
+
+            if (!Array.isArray(rows) || rows.length === 0) {
+              showToast('❌ फ़ाइल में कोई डेटा नहीं मिला।', 'error');
+              return;
+            }
+
+            state.records = rows.map((row, idx) => {
+              const stRaw = pickCol(row, ['status', 'eligib', 'पात्र', 'योग्य']).toLowerCase();
+              const status = stRaw.includes('inelig') || stRaw.includes('अयोग्य')
+                ? 'ineligible'
+                : stRaw.includes('elig') || stRaw.includes('योग्य')
+                ? 'eligible'
+                : 'pending';
+
+              return {
+                id: pickCol(row, ['awaasplusid', 'regno', 'id', 'निबंधन']) || `BH${Date.now()}${idx}`,
+                name: pickCol(row, ['beneficiaryname', 'name', 'लाभुक']),
+                fatherHusband: pickCol(row, ['fatherhusband', 'father', 'पिता', 'पति']),
+                panchayat: (pickCol(row, ['panchayat', 'पंचायत']) || 'HORMA').toUpperCase(),
+                village: pickCol(row, ['village', 'ग्राम']),
+                category: normalizeCategory(pickCol(row, ['category', 'caste', 'कोटि'])),
+                priority: pickCol(row, ['priority', 'प्राथमिकता']) || String(idx + 1),
+                jobCard: pickCol(row, ['jobcard', 'जॉबकार्ड']),
+                aadhaar: pickCol(row, ['aadhaar', 'aadhar', 'आधार']),
+                north: pickCol(row, ['north', 'उत्तर', 'उ०']),
+                south: pickCol(row, ['south', 'दक्षिण', 'द०']),
+                east: pickCol(row, ['east', 'पूर्व', 'पू०']),
+                west: pickCol(row, ['west', 'पश्चिम', 'प०']),
+                khataKhesra: pickCol(row, ['khatakhesra', 'khata', 'खाता']),
+                status,
+                remark: pickCol(row, ['remark', 'अभ्युक्ति']),
+                sentToDrda: false,
+                drdaDate: ''
+              };
+            });
+
+            state.hasRealData = true;
+            populatePanchayatFilter();
+            pushToFirebase();
+            renderCurrentView();
+            showToast(`✅ ${state.records.length} लाभुकों का डेटा लोड हो गया!`);
+          } catch (err) {
+            showToast('❌ फ़ाइल पढ़ने में त्रुटि आई।', 'error');
+          } finally {
+            ev.target.value = '';
+          }
+        };
+
+        if (isJson) reader.readAsText(file);
+        else reader.readAsArrayBuffer(file);
+      });
+
+      // Master Setup Modal
+      function openMasterSetup() {
+        document.getElementById('setup-firebase-url').value = state.customFirebaseUrl || DEFAULT_FIREBASE_DB_URL;
+        document.getElementById('setup-master-pin').value = state.masterPin;
+        document.getElementById('setup-super-pin').value = state.superMasterPin;
+        document.getElementById('setup-digisig-toggle').value = String(state.digitalSignaturesEnabled !== false);
+        renderTaggedMobilesList();
+        renderSetupSahayakList();
+        document.getElementById('modal-master-setup').classList.remove('hidden');
+      }
+
+      function renderTaggedMobilesList() {
+        const box = document.getElementById('tagged-mobiles-list');
+        const list = state.taggedMobiles || [];
+        if (list.length === 0) {
+          box.innerHTML = '<div class="text-slate-500">कोई मोबाइल नंबर टैग नहीं है।</div>';
+          return;
+        }
+        box.innerHTML = list
+          .map(
+            (m, i) => `
+            <div class="flex items-center justify-between bg-white px-3 py-1.5 rounded-xl border border-amber-200">
+              <span><strong>${escapeHtml(m.mobile)}</strong> — ${escapeHtml(m.label || '')} (${escapeHtml((m.panchayats || []).join(', '))})</span>
+              <button type="button" data-remove-tag="${i}" class="text-red-600 font-bold cursor-pointer">हटाएं</button>
+            </div>
+          `
+          )
+          .join('');
+      }
+
+      function renderSetupSahayakList() {
+        const box = document.getElementById('setup-sahayak-list');
+        box.innerHTML = state.sahayaks
+          .map(
+            (s, i) => `
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 items-center bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+              <input data-sah-name="${i}" type="text" value="${escapeHtml(s.name)}" class="px-2.5 py-1.5 text-xs font-bold border border-slate-300 rounded-lg bg-white" />
+              <input data-sah-pans="${i}" type="text" value="${escapeHtml((s.panchayats || []).join(', '))}" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
+              <input data-sah-pin="${i}" type="text" value="${escapeHtml(s.pin)}" maxlength="6" class="px-2.5 py-1.5 text-xs font-mono border border-slate-300 rounded-lg bg-white" />
+              <input data-sah-sig="${i}" type="file" accept="image/*" class="text-[11px]" />
+            </div>
+          `
+          )
+          .join('');
+      }
+
+      document.getElementById('btn-open-master-setup').addEventListener('click', openMasterSetup);
+      document.getElementById('btn-close-master-setup').addEventListener('click', () => {
+        document.getElementById('modal-master-setup').classList.add('hidden');
+      });
+
+      document.getElementById('btn-sync-firebase-url').addEventListener('click', () => {
+        const url = document.getElementById('setup-firebase-url').value.trim().replace(new RegExp('/+$'), '');
+        if (!url.startsWith('http')) {
+          showToast('❌ कृपया सही https://...firebaseio.com लिंक दर्ज करें।', 'error');
+          return;
+        }
+        syncFromFirebase(url);
+      });
+
+      document.getElementById('btn-add-tagged-mobile').addEventListener('click', () => {
+        const mob = document.getElementById('tag-mob-num').value.trim();
+        const lbl = document.getElementById('tag-mob-label').value.trim();
+        const pans = document
+          .getElementById('tag-mob-pans')
+          .value.split(',')
+          .map((p) => p.trim().toUpperCase())
+          .filter(Boolean);
+
+        if (!new RegExp('^\\d{10}$').test(mob) || pans.length === 0) {
+          showToast('❌ कृपया 10 अंकों का मोबाइल नंबर और पंचायत दर्ज करें।', 'error');
+          return;
+        }
+        state.taggedMobiles.push({ mobile: mob, label: lbl, panchayats: pans });
+        document.getElementById('tag-mob-num').value = '';
+        document.getElementById('tag-mob-label').value = '';
+        document.getElementById('tag-mob-pans').value = '';
+        renderTaggedMobilesList();
+      });
+
+      document.getElementById('tagged-mobiles-list').addEventListener('click', (ev) => {
+        const btn = ev.target.closest('[data-remove-tag]');
+        if (btn) {
+          state.taggedMobiles.splice(Number(btn.dataset.removeTag), 1);
+          renderTaggedMobilesList();
+        }
+      });
+
+      function readImageAsDataUrl(file, cb) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => cb(e.target.result);
+        reader.readAsDataURL(file);
+      }
+
+      document.getElementById('upload-sup-sig').addEventListener('change', (ev) => {
+        readImageAsDataUrl(ev.target.files?.[0], (url) => {
+          state.supervisorSignature = url;
+          showToast('✅ पर्यवेक्षक हस्ताक्षर अपलोड हुआ');
+        });
+      });
+
+      document.getElementById('upload-bdo-sig').addEventListener('change', (ev) => {
+        readImageAsDataUrl(ev.target.files?.[0], (url) => {
+          state.bdoSignature = url;
+          showToast('✅ BDO हस्ताक्षर अपलोड हुआ');
+        });
+      });
+
+      document.getElementById('setup-sahayak-list').addEventListener('change', (ev) => {
+        const inp = ev.target.closest('[data-sah-sig]');
+        if (inp) {
+          const idx = Number(inp.dataset.sahSig);
+          readImageAsDataUrl(inp.files?.[0], (url) => {
+            if (state.sahayaks[idx]) {
+              state.sahayaks[idx].signature = url;
+              showToast(`✅ ${state.sahayaks[idx].name} का हस्ताक्षर अपलोड हुआ`);
+            }
+          });
+        }
+      });
+
+      document.getElementById('btn-save-master-setup').addEventListener('click', () => {
+        const mPin = document.getElementById('setup-master-pin').value.trim();
+        const sPin = document.getElementById('setup-super-pin').value.trim();
+        if (mPin) state.masterPin = mPin;
+        if (sPin) state.superMasterPin = sPin;
+        state.digitalSignaturesEnabled = document.getElementById('setup-digisig-toggle').value === 'true';
+
+        state.sahayaks.forEach((s, idx) => {
+          const nEl = document.querySelector(`[data-sah-name="${idx}"]`);
+          const pEl = document.querySelector(`[data-sah-pans="${idx}"]`);
+          const pinEl = document.querySelector(`[data-sah-pin="${idx}"]`);
+          if (nEl) s.name = nEl.value.trim() || s.name;
+          if (pEl) {
+            s.panchayats = pEl.value
+              .split(',')
+              .map((x) => x.trim().toUpperCase())
+              .filter(Boolean);
+          }
+          if (pinEl && pinEl.value.trim()) s.pin = pinEl.value.trim();
+        });
+
+        populateLoginRoles();
+        pushToFirebase();
+        document.getElementById('modal-master-setup').classList.add('hidden');
+        showToast('✅ मास्टर सेटिंग्स सफलतापूर्वक सेव हो गईं');
+      });
+
+      // Global Filter Listeners
+      ['f-filter-panchayat', 'f-filter-category', 'f-filter-substatus', 'f-filter-search'].forEach((id) => {
+        const el = document.getElementById(id);
+        el.addEventListener('input', renderCurrentView);
+        el.addEventListener('change', renderCurrentView);
+      });
+
+      // Instant Boot (0ms UI + Non-blocking Background Firebase Sync)
+      loadLocalStateSync();
+      populateLoginRoles();
+      syncFromFirebase();
+    })();
+  </script>
+</body>
+</html>
