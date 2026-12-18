@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>प्रधानमंत्री आवास योजना - ग्रामीण — खिजरसराय पोर्टल</title>
+
+  <!-- Google Fonts: Inter & Noto Sans Devanagari -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- SheetJS (xlsx-js-style) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+
+  <!-- Firebase Realtime Database Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+      background-color: #f6f7f5;
+      color: #1c1917;
+      overflow-x: hidden;
+    }
+    #print-report-container { display: none; }
+    @media print {
+      @page { size: A4 landscape; margin: 8mm; }
+      #auth-gate, #app-shell, #sanction-modal, #toast-container { display: none !important; }
+      #print-report-container { display: block !important; width: 100%; }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="pointer-events-none fixed bottom-4 right-4 z-[100] flex max-w-sm flex-col gap-2"></div>
+
+  <!-- Login Gate -->
+  <div id="auth-gate" class="fixed inset-0 z-40 flex items-center justify-center bg-stone-900/80 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-2xl">
+      <div class="bg-gradient-to-r from-emerald-900 to-emerald-800 px-6 py-5 text-white">
+        <div class="flex items-center gap-3.5">
+          <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-2xl">🏠</div>
+          <div>
+            <h1 class="text-base font-extrabold leading-tight sm:text-lg">प्रधानमंत्री आवास योजना - ग्रामीण</h1>
+            <p class="mt-0.5 text-xs font-medium text-emerald-100">प्रखंड: खिजरसराय • जिला: गया (बिहार)</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-1.5 border-b border-stone-200 bg-stone-50 p-2">
+        <button type="button" id="auth-tab-sahayak" data-action="switch-auth-tab" data-auth-tab="sahayak" class="min-h-10 cursor-pointer rounded-xl px-2 text-xs font-extrabold transition">👷 सहायक</button>
+        <button type="button" id="auth-tab-master" data-action="switch-auth-tab" data-auth-tab="master" class="min-h-10 cursor-pointer rounded-xl px-2 text-xs font-extrabold transition">🛡️ मास्टर</button>
+        <button type="button" id="auth-tab-public" data-action="switch-auth-tab" data-auth-tab="public" class="min-h-10 cursor-pointer rounded-xl px-2 text-xs font-extrabold transition">👁️ पब्लिक</button>
+      </div>
+
+      <form id="auth-login-form" data-submit="auth-login-submit" class="space-y-4 p-6">
+        <div id="auth-sahayak-field">
+          <label for="auth-sahayak-select" class="mb-1.5 block text-xs font-extrabold text-stone-700">अपना नाम / सहायक चुनें *</label>
+          <select id="auth-sahayak-select" class="min-h-11 w-full rounded-xl border border-stone-300 bg-white px-3.5 text-sm font-bold text-stone-900 focus:border-emerald-700 focus:outline-none"></select>
+        </div>
+
+        <div id="auth-public-info" class="hidden rounded-2xl border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-xs text-sky-900">
+          <div class="font-extrabold">👁️ पब्लिक व्यू (Read-Only)</div>
+          <p class="mt-0.5 text-[11px] text-sky-800">पब्लिक PIN दर्ज करके पूरी सूची देखें।</p>
+        </div>
+
+        <div>
+          <label id="auth-pin-label" for="auth-pin-input" class="mb-1.5 block text-xs font-extrabold text-stone-700">सहायक PIN दर्ज करें *</label>
+          <input id="auth-pin-input" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" class="min-h-11 w-full rounded-xl border border-stone-300 bg-white px-4 text-center text-base font-extrabold tracking-widest text-stone-900 focus:border-emerald-700 focus:outline-none" />
+        </div>
+
+        <div id="auth-error-msg" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-center text-xs font-bold text-rose-700"></div>
+
+        <button id="auth-submit-btn" type="submit" class="min-h-11 w-full cursor-pointer rounded-xl bg-emerald-800 text-sm font-extrabold text-white shadow-sm transition hover:bg-emerald-900">लॉगिन करें →</button>
+
+        <div class="flex items-center justify-center border-t border-stone-100 pt-3 text-[11px] font-semibold text-stone-500">
+          <span id="auth-fb-status">● Firebase Live सिंक सक्रिय</span>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main Application Shell -->
+  <div id="app-shell" class="hidden min-h-screen flex-col">
+    <header class="z-30 border-b border-stone-200 bg-white/95 shadow-sm backdrop-blur md:sticky md:top-0">
+      <div class="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-3 py-3 sm:px-6">
+        <div class="flex min-w-0 items-center gap-3">
+          <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-900 text-xl text-white">🏠</div>
+          <div class="min-w-0">
+            <h1 class="truncate text-sm font-extrabold text-stone-900 sm:text-base">प्रधानमंत्री आवास योजना - ग्रामीण सर्वे सत्यापन</h1>
+            <p id="header-subtitle" class="mt-0.5 text-[11px] font-semibold text-stone-500">प्रखंड: खिजरसराय • 6 सहायक • 16 पंचायत</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/70 py-1 pl-3 pr-1.5 text-xs font-extrabold text-emerald-900">
+            <span id="header-role-label">🛡️ मास्टर एडमिन</span>
+            <button type="button" data-action="logout" class="cursor-pointer rounded-full bg-white px-2.5 py-1 text-[11px] font-extrabold text-rose-700 shadow-sm hover:bg-rose-50">लॉगआउट</button>
+          </div>
+
+          <div id="header-fb-badge" class="flex min-h-9 items-center gap-1.5 rounded-full border border-stone-200 bg-stone-50 px-3 text-xs font-bold text-stone-700">
+            <span id="header-fb-dot" class="h-2.5 w-2.5 rounded-full bg-amber-400"></span>
+            <span id="header-fb-text">कनेक्ट हो रहा है...</span>
+          </div>
+
+          <button type="button" data-action="export-sanction-excel" data-master-only="true" class="hidden min-h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-800 px-3.5 text-xs font-extrabold text-white hover:bg-emerald-900">
+            📗 स्वीकृति Excel
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="mx-auto w-full max-w-7xl flex-1 space-y-5 px-3 py-4 sm:px-6 sm:py-6">
+      <!-- Filters -->
+      <section class="rounded-3xl border border-stone-200 bg-white p-4 shadow-sm">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div>
+            <label for="filter-sahayak" class="mb-1 block text-[11px] font-bold text-stone-500">सहायक</label>
+            <select id="filter-sahayak" data-change="filter-sahayak" class="min-h-10 w-full rounded-2xl border border-stone-300 bg-white px-3 text-xs font-bold text-stone-900"></select>
+          </div>
+          <div>
+            <label for="filter-panchayat" class="mb-1 block text-[11px] font-bold text-stone-500">पंचायत</label>
+            <select id="filter-panchayat" data-change="filter-panchayat" class="min-h-10 w-full rounded-2xl border border-stone-300 bg-white px-3 text-xs font-bold text-stone-900"></select>
+          </div>
+          <div>
+            <label for="filter-category" class="mb-1 block text-[11px] font-extrabold text-emerald-800">कोटि (Category)</label>
+            <select id="filter-category" data-change="filter-category" class="min-h-10 w-full rounded-2xl border-2 border-emerald-400 bg-emerald-50/50 px-3 text-xs font-extrabold text-emerald-950"></select>
+          </div>
+          <div>
+            <label for="filter-jobcard" class="mb-1 block text-[11px] font-bold text-stone-500">स्थिति / स्वीकृति फ़िल्टर</label>
+            <select id="filter-jobcard" data-change="filter-jobcard" class="min-h-10 w-full rounded-2xl border border-stone-300 bg-white px-3 text-xs font-bold text-stone-900"></select>
+          </div>
+          <div>
+            <label for="filter-search" class="mb-1 block text-[11px] font-bold text-stone-500">नाम / ID खोजें</label>
+            <input id="filter-search" type="text" data-input="filter-search" placeholder="नाम, BH ID, पिता का नाम..." class="min-h-10 w-full rounded-2xl border border-stone-300 bg-white px-3 text-xs font-semibold text-stone-900" />
+          </div>
+        </div>
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-3">
+          <span id="filtered-count-pill" class="rounded-full bg-stone-100 px-3 py-1.5 text-xs font-extrabold text-stone-700">कुल प्रदर्शित: 0</span>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-action="select-all-visible-eligible" class="cursor-pointer rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-extrabold text-emerald-900">सभी योग्य चुनें</button>
+            <button type="button" data-action="clear-sanction-selection" class="cursor-pointer rounded-xl border border-stone-300 bg-stone-100 px-3 py-1.5 text-xs font-bold text-stone-700">चयन हटाएं</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tabs -->
+      <nav class="flex flex-wrap items-center gap-2 rounded-3xl border border-stone-200 bg-white p-2 shadow-sm">
+        <button type="button" id="nav-tab-dashboard" data-action="switch-main-tab" data-tab="dashboard" class="flex min-h-10 cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-extrabold">📊 डैशबोर्ड</button>
+        <button type="button" id="nav-tab-pending" data-action="switch-main-tab" data-tab="pending" class="flex min-h-10 cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-extrabold">⏳ लंबित <span id="tab-badge-pending" class="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] text-amber-900">0</span></button>
+        <button type="button" id="nav-tab-verified" data-action="switch-main-tab" data-tab="verified" class="flex min-h-10 cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-extrabold">✅ सत्यापित <span id="tab-badge-verified" class="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] text-emerald-900">0</span></button>
+        <button type="button" id="nav-tab-hold" data-action="switch-main-tab" data-tab="hold" class="flex min-h-10 cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-extrabold">⏸ Hold <span id="tab-badge-hold" class="rounded-full bg-orange-100 px-2 py-0.5 text-[11px] text-orange-900">0</span></button>
+        <button type="button" id="nav-tab-drda" data-action="switch-main-tab" data-tab="drda" class="flex min-h-10 cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-extrabold">📤 Sent to DRDA <span id="tab-badge-drda" class="rounded-full bg-purple-100 px-2 py-0.5 text-[11px] text-purple-900">0</span></button>
+      </nav>
+
+      <!-- Views -->
+      <section id="view-dashboard" class="space-y-4">
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
+          <div class="rounded-3xl border border-stone-200 bg-white p-4"><div class="text-xs font-bold text-stone-500">कुल सर्वे</div><div id="kpi-total" class="mt-1 text-2xl font-extrabold">0</div></div>
+          <div class="rounded-3xl border border-amber-200 bg-amber-50 p-4"><div class="text-xs font-bold text-amber-800">लंबित</div><div id="kpi-pending" class="mt-1 text-2xl font-extrabold text-amber-950">0</div></div>
+          <div class="rounded-3xl border border-emerald-200 bg-emerald-50 p-4"><div class="text-xs font-bold text-emerald-800">सत्यापित</div><div id="kpi-verified" class="mt-1 text-2xl font-extrabold text-emerald-950">0</div></div>
+          <div class="rounded-3xl border border-orange-200 bg-orange-50 p-4"><div class="text-xs font-bold text-orange-800">Hold</div><div id="kpi-hold" class="mt-1 text-2xl font-extrabold text-orange-950">0</div></div>
+          <div class="rounded-3xl border border-purple-200 bg-purple-50 p-4"><div class="text-xs font-bold text-purple-800">Sent to DRDA</div><div id="kpi-drda" class="mt-1 text-2xl font-extrabold text-purple-950">0</div></div>
+        </div>
+      </section>
+
+      <section id="view-pending" class="hidden space-y-3"><div id="pending-cards-list" class="space-y-3"></div></section>
+      <section id="view-verified" class="hidden space-y-3"><div id="verified-cards-list" class="space-y-3"></div></section>
+      <section id="view-hold" class="hidden space-y-3"><div id="hold-cards-list" class="space-y-3"></div></section>
+      <section id="view-drda" class="hidden space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-purple-200 bg-purple-50 px-4 py-3 text-xs">
+          <span class="font-extrabold text-purple-950">📤 Sent to DRDA सूची</span>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-action="select-all-visible-drda" class="cursor-pointer rounded-lg border border-purple-300 bg-white px-3 py-1 font-extrabold text-purple-900">सभी DRDA चुनें</button>
+            <button type="button" data-action="sanction-selected-district" data-super-only="true" class="hidden cursor-pointer rounded-lg bg-emerald-700 px-3 py-1 font-extrabold text-white">🏛️ चयनित को जिला स्वीकृत मार्क करें</button>
+            <button type="button" data-action="rollback-selected-drda" data-super-only="true" class="hidden cursor-pointer rounded-lg border border-amber-400 bg-amber-50 px-3 py-1 font-extrabold text-amber-950">↩ चयनित को DRDA से वापस लाएं</button>
+          </div>
+        </div>
+        <div id="drda-cards-list" class="space-y-3"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Sanction Modal -->
+  <div id="sanction-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-stone-900/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-lg overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-2xl">
+      <div class="flex items-center justify-between bg-emerald-900 px-5 py-4 text-white">
+        <h3 class="text-sm font-extrabold">📋 योग्य लाभुक विवरण (Optional)</h3>
+        <button type="button" data-action="close-sanction-modal" class="cursor-pointer rounded-full bg-white/15 px-2.5 py-1 text-xs font-bold">✕</button>
+      </div>
+      <form data-submit="save-sanction-details" class="space-y-3 p-5">
+        <input type="hidden" id="sp-rec-id" />
+        <div id="sp-name" class="text-sm font-extrabold text-stone-900">-</div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <input id="sp-priority" type="text" placeholder="Priority No." class="min-h-10 rounded-xl border border-stone-300 px-3 text-xs font-bold" />
+          <input id="sp-aadhaar" type="text" placeholder="आधार संख्या" class="min-h-10 rounded-xl border border-stone-300 px-3 font-mono text-xs font-bold" />
+          <input id="sp-khata" type="text" placeholder="खाता / खेसरा" class="min-h-10 rounded-xl border border-stone-300 px-3 text-xs font-bold" />
+          <input id="sp-remarks" type="text" placeholder="अभ्युक्ति (योग्य)" class="min-h-10 rounded-xl border border-stone-300 px-3 text-xs font-bold" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-action="close-sanction-modal" class="min-h-10 cursor-pointer rounded-xl border border-stone-300 px-4 text-xs font-bold">रद्द करें</button>
+          <button type="submit" class="min-h-10 cursor-pointer rounded-xl bg-emerald-800 px-5 text-xs font-extrabold text-white">✓ सेव करें</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="print-report-container"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'ia_survey_v4_khizarsarai_dynamic';
+      const AUTH_KEY = 'ia_survey_auth_session_v1';
+      const DEFAULT_FIREBASE_CONFIG = { databaseURL: 'https://khizarsarai-pmayg-default-rtdb.firebaseio.com' };
+
+      const DEFAULT_SAHAYAKS = [
+        { id: 's1', name: 'सहायक 1', pin: '1111', panchayats: ['BIHTA', 'CHIRAILI'] },
+        { id: 's2', name: 'सहायक 2', pin: '1111', panchayats: ['HATHIYAWAN', 'LODIPUR'] },
+        { id: 's3', name: 'सहायक 3', pin: '1111', panchayats: ['KURWA', 'HORMA'] },
+        { id: 's4', name: 'सहायक 4', pin: '1111', panchayats: ['HEMARA', 'UCHAULI'] },
+        { id: 's5', name: 'सहायक 5', pin: '1111', panchayats: ['JAMUAWAN', 'RAUNIYA', 'SISWAR'] },
+        { id: 's6', name: 'सहायक 6', pin: '1111', panchayats: ['NAUDIHA', 'SARBAHDA', 'KUTALUPUR'] }
+      ];
+
+      const state = {
+        masterPin: '1234',
+        superMasterPin: '9999',
+        publicPin: '0000',
+        sahayaks: DEFAULT_SAHAYAKS.map((s) => Object.assign({}, s)),
+        records: [],
+        selectedIds: new Set(),
+        auth: null,
+        authTab: 'sahayak',
+        activeTab: 'dashboard',
+        filters: { sahayak: 'ALL', panchayat: 'ALL', category: 'ALL', jobCard: 'ALL', search: '' }
+      };
+
+      let fbDbRef = null;
+      let fbNode = 'recordsMap';
+
+      const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const norm = (s) => String(s == null ? '' : s).trim().replace(/\s+/g, ' ').toUpperCase();
+      const nowStr = () => new Date().toLocaleString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const isMaster = () => Boolean(state.auth && state.auth.role === 'master');
+      const isSuperMaster = () => Boolean(state.auth && state.auth.role === 'master' && state.auth.isSuper);
+
+      function toast(msg, type = 'success') {
+        const box = document.getElementById('toast-container');
+        if (!box) return;
+        const el = document.createElement('div');
+        const cls = type === 'warn' ? 'bg-amber-900 border-amber-300' : type === 'error' ? 'bg-rose-900 border-rose-300' : 'bg-emerald-900 border-emerald-300';
+        el.className = `pointer-events-auto rounded-2xl border px-4 py-3 text-xs font-extrabold text-white shadow-xl ${cls}`;
+        el.textContent = msg;
+        box.appendChild(el);
+        setTimeout(() => el.remove(), 3200);
+      }
+
+      function addLog(rec, action) {
+        if (!Array.isArray(rec.activityLog)) rec.activityLog = [];
+        rec.activityLog.push({ by: isMaster() ? 'मास्टर एडमिन' : 'सहायक', at: nowStr(), action });
+        if (rec.activityLog.length > 25) rec.activityLog = rec.activityLog.slice(-25);
+      }
+
+      function normalizeRecord(raw, keyHint) {
+        if (!raw || typeof raw !== 'object') return null;
+        const id = String(raw.id || raw.Registration_ID || raw.regNo || keyHint || '');
+        if (!id) return null;
+        const eligNote = String(raw.Eligible_For_Sanction || raw.eligSanctionNote || '').trim();
+        const stRaw = String(raw.Verification_Status || raw.status || 'pending').toLowerCase();
+        const status = stRaw.includes('elig') && !stRaw.includes('in') ? 'eligible' : stRaw.includes('inelig') ? 'ineligible' : stRaw.includes('migrat') ? 'migrated' : 'pending';
+        return {
+          _fbKey: String(keyHint || raw._fbKey || id),
+          id,
+          regNo: String(raw.Registration_ID || raw.regNo || id),
+          name: String(raw.Beneficiary_Name || raw.name || ''),
+          father: String(raw.Father_Husband_Name || raw.father || ''),
+          panchayat: norm(raw.Panchayat || raw.panchayat || 'OTHER'),
+          village: String(raw.Village_Ward || raw.village || ''),
+          category: norm(raw.Category || raw.category || ''),
+          jobCard: String(raw.Job_Card_No || raw.jobCard || '').toUpperCase(),
+          priorityOrder: String(raw.Priority_Order || raw.priorityOrder || ''),
+          aadhaarNo: String(raw.Aadhaar_No || raw.aadhaarNo || ''),
+          khataKhesra: String(raw.Khata_Khesra || raw.khataKhesra || ''),
+          remarks: String(raw.Remarks || raw.remarks || ''),
+          status,
+          sentToDrda: Boolean(raw.Sent_To_DRDA || raw.sentToDrda),
+          holdFromDrda: Boolean(raw.Hold_From_DRDA || raw.holdFromDrda),
+          districtSanctioned: Boolean(raw.District_Sanctioned || raw.districtSanctioned || /already\s*sanctioned/i.test(eligNote)),
+          activityLog: Array.isArray(raw.Activity_Log) ? raw.Activity_Log : (Array.isArray(raw.activityLog) ? raw.activityLog : [])
+        };
+      }
+
+      function saveLocal() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ records: state.records, sahayaks: state.sahayaks }));
+        } catch (_) {}
+      }
+
+      function pushRecord(rec) {
+        if (!fbDbRef || !rec) return;
+        const key = String(rec._fbKey || rec.id).replace(/[.#$\[\]\/]/g, '_');
+        fbDbRef.child(fbNode).child(key).update({
+          Verification_Status: rec.status === 'eligible' ? 'Eligible' : rec.status === 'ineligible' ? 'Ineligible' : 'Pending',
+          Job_Card_No: rec.jobCard || '',
+          Priority_Order: rec.priorityOrder || '',
+          Aadhaar_No: rec.aadhaarNo || '',
+          Khata_Khesra: rec.khataKhesra || '',
+          Remarks: rec.remarks || '',
+          Sent_To_DRDA: Boolean(rec.sentToDrda),
+          Hold_From_DRDA: Boolean(rec.holdFromDrda),
+          District_Sanctioned: Boolean(rec.districtSanctioned),
+          Activity_Log: Array.isArray(rec.activityLog) ? rec.activityLog.slice(-25) : []
+        }).catch(() => {});
+      }
+
+      function getFiltered() {
+        let list = state.records;
+        if (state.auth && state.auth.role === 'sahayak') {
+          const s = state.sahayaks.find((x) => x.id === state.auth.sahayakId);
+          if (s && Array.isArray(s.panchayats) && s.panchayats.length > 0) {
+            const set = new Set(s.panchayats.map(norm));
+            list = list.filter((r) => set.has(norm(r.panchayat)));
+          }
+        } else if (state.filters.sahayak !== 'ALL') {
+          const s = state.sahayaks.find((x) => x.id === state.filters.sahayak);
+          if (s) {
+            const set = new Set((s.panchayats || []).map(norm));
+            list = list.filter((r) => set.has(norm(r.panchayat)));
+          }
+        }
+        if (state.filters.panchayat !== 'ALL') list = list.filter((r) => norm(r.panchayat) === norm(state.filters.panchayat));
+        if (state.filters.category !== 'ALL') {
+          if (state.filters.category === 'SC_ST') list = list.filter((r) => r.category === 'SC' || r.category === 'ST');
+          else list = list.filter((r) => norm(r.category) === norm(state.filters.category));
+        }
+        if (state.filters.jobCard === 'DIST_SANCTIONED') list = list.filter((r) => r.districtSanctioned);
+        else if (state.filters.jobCard === 'DRDA_PENDING') list = list.filter((r) => r.sentToDrda && !r.districtSanctioned);
+        const q = norm(state.filters.search);
+        if (q) list = list.filter((r) => norm(`${r.name} ${r.father} ${r.regNo} ${r.panchayat}`).includes(q));
+        return list;
+      }
+
+      function buildCard(r, i, isDrda) {
+        const id = esc(r.id);
+        const checked = state.selectedIds.has(r.id);
+        const logs = Array.isArray(r.activityLog) && r.activityLog.length > 0
+          ? `<details class="rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-[11px]"><summary class="cursor-pointer font-extrabold text-stone-700">📜 कार्य इतिहास (${r.activityLog.length})</summary><div class="mt-1.5 space-y-1 border-t border-stone-200 pt-1.5">${[...r.activityLog].reverse().map((l) => `<div>• <strong>${esc(l.action)}</strong> — <span class="text-stone-500">${esc(l.by)} (${esc(l.at)})</span></div>`).join('')}</div></details>`
+          : '';
+
+        const actions = isDrda
+          ? `<div class="flex flex-wrap gap-1.5">
+              ${isSuperMaster() ? (r.districtSanctioned
+                ? `<button type="button" data-action="unmark-sanction" data-id="${id}" class="min-h-9 cursor-pointer rounded-xl border border-emerald-400 bg-emerald-100 px-3 text-xs font-extrabold text-emerald-950">✅ स्वीकृत • ↩ हटाएं</button>`
+                : `<button type="button" data-action="mark-sanction" data-id="${id}" class="min-h-9 cursor-pointer rounded-xl bg-emerald-700 px-3 text-xs font-extrabold text-white">🏛️ जिला स्वीकृत मार्क करें</button>`) : ''}
+              ${isSuperMaster() ? `<button type="button" data-action="rollback-drda" data-id="${id}" class="min-h-9 cursor-pointer rounded-xl border border-amber-400 bg-amber-50 px-3 text-xs font-extrabold text-amber-950">↩ DRDA से वापस लाएं</button>` : ''}
+            </div>`
+          : r.status === 'pending'
+            ? `<div class="flex flex-wrap gap-1.5">
+                <button type="button" data-action="set-status" data-id="${id}" data-status="eligible" class="min-h-9 cursor-pointer rounded-xl border border-emerald-300 bg-emerald-50 px-3 text-xs font-extrabold text-emerald-900">✓ योग्य</button>
+                <button type="button" data-action="set-status" data-id="${id}" data-status="ineligible" class="min-h-9 cursor-pointer rounded-xl border border-rose-300 bg-rose-50 px-3 text-xs font-extrabold text-rose-900">✕ अयोग्य</button>
+              </div>`
+            : `<div class="flex flex-wrap gap-1.5">
+                ${r.holdFromDrda
+                  ? `<button type="button" data-action="release-hold" data-id="${id}" class="min-h-9 cursor-pointer rounded-xl bg-emerald-700 px-3 text-xs font-extrabold text-white">↩ सत्यापित में लाएं</button>`
+                  : `<button type="button" data-action="send-drda" data-id="${id}" class="min-h-9 cursor-pointer rounded-xl bg-purple-700 px-3 text-xs font-extrabold text-white">📤 Sent to DRDA</button>
+                     <button type="button" data-action="hold-rec" data-id="${id}" class="min-h-9 cursor-pointer rounded-xl border border-orange-300 bg-orange-50 px-3 text-xs font-extrabold text-orange-900">⏸ Hold</button>`}
+                <button type="button" data-action="set-status" data-id="${id}" data-status="pending" class="min-h-9 cursor-pointer rounded-xl border border-amber-300 bg-amber-50 px-3 text-xs font-extrabold text-amber-900">↩ लंबित</button>
+              </div>`;
+
+        return `<article class="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm space-y-2">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="rounded bg-stone-800 px-2 py-0.5 text-[11px] font-extrabold text-white">#${i + 1}</span>
+                <label class="inline-flex cursor-pointer items-center gap-1 rounded border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold text-emerald-950">
+                  <input type="checkbox" data-change="toggle-select" data-id="${id}" ${checked ? 'checked' : ''} class="h-3.5 w-3.5 accent-emerald-700" /> चुनें
+                </label>
+                <span class="text-sm font-extrabold text-stone-900">${esc(r.name || '-')}</span>
+                <span class="font-mono text-[11px] text-stone-500">${esc(r.regNo)}</span>
+                ${r.districtSanctioned ? '<span class="rounded-full border border-emerald-400 bg-emerald-100 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-950">🏛️ जिला स्वीकृत</span>' : ''}
+              </div>
+              <div class="text-xs text-stone-600">पिता/पति: <strong>${esc(r.father || '-')}</strong> • <strong class="text-emerald-900">${esc(r.panchayat)}</strong> • कोटि: <strong>${esc(r.category || '-')}</strong></div>
+            </div>
+            ${actions}
+          </div>
+          ${logs}
+        </article>`;
+      }
+
+      function renderAll() {
+        const filtered = getFiltered();
+        const pending = filtered.filter((r) => r.status === 'pending' && !r.sentToDrda && !r.holdFromDrda);
+        const verified = filtered.filter((r) => r.status !== 'pending' && !r.sentToDrda && !r.holdFromDrda);
+        const hold = filtered.filter((r) => r.holdFromDrda && !r.sentToDrda);
+        const drda = filtered.filter((r) => r.sentToDrda);
+
+        document.getElementById('filtered-count-pill').textContent = `कुल प्रदर्शित: ${filtered.length}`;
+        document.getElementById('tab-badge-pending').textContent = pending.length;
+        document.getElementById('tab-badge-verified').textContent = verified.length;
+        document.getElementById('tab-badge-hold').textContent = hold.length;
+        document.getElementById('tab-badge-drda').textContent = drda.length;
+
+        ['dashboard', 'pending', 'verified', 'hold', 'drda'].forEach((t) => {
+          document.getElementById(`view-${t}`)?.classList.toggle('hidden', state.activeTab !== t);
+          const b = document.getElementById(`nav-tab-${t}`);
+          if (b) b.className = `flex min-h-10 cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-extrabold ${state.activeTab === t ? 'bg-emerald-900 text-white' : 'text-stone-700 hover:bg-stone-100'}`;
+        });
+
+        document.getElementById('kpi-total').textContent = filtered.length;
+        document.getElementById('kpi-pending').textContent = pending.length;
+        document.getElementById('kpi-verified').textContent = verified.length;
+        document.getElementById('kpi-hold').textContent = hold.length;
+        document.getElementById('kpi-drda').textContent = drda.length;
+
+        document.getElementById('pending-cards-list').innerHTML = pending.slice(0, 40).map((r, i) => buildCard(r, i, false)).join('') || '<div class="rounded-2xl bg-white p-8 text-center text-xs font-bold text-stone-400">कोई लंबित लाभुक नहीं</div>';
+        document.getElementById('verified-cards-list').innerHTML = verified.slice(0, 40).map((r, i) => buildCard(r, i, false)).join('') || '<div class="rounded-2xl bg-white p-8 text-center text-xs font-bold text-stone-400">कोई सत्यापित लाभुक नहीं</div>';
+        document.getElementById('hold-cards-list').innerHTML = hold.slice(0, 40).map((r, i) => buildCard(r, i, false)).join('') || '<div class="rounded-2xl bg-white p-8 text-center text-xs font-bold text-stone-400">Hold सूची खाली</div>';
+        document.getElementById('drda-cards-list').innerHTML = drda.slice(0, 40).map((r, i) => buildCard(r, i, true)).join('') || '<div class="rounded-2xl bg-white p-8 text-center text-xs font-bold text-stone-400">DRDA सूची खाली</div>';
+      }
+
+      function populateFilters() {
+        const sah = document.getElementById('auth-sahayak-select');
+        if (sah) {
+          sah.innerHTML = state.sahayaks.map((s) => {
+            const gps = Array.isArray(s.panchayats) && s.panchayats.length > 0 ? ` (${s.panchayats.join(', ')})` : '';
+            return `<option value="${esc(s.id)}">${esc(s.name)}${esc(gps)}</option>`;
+          }).join('');
+        }
+        const fs = document.getElementById('filter-sahayak');
+        if (fs) {
+          fs.innerHTML = `<option value="ALL">सभी सहायक</option>` + state.sahayaks.map((s) => {
+            const gps = Array.isArray(s.panchayats) && s.panchayats.length > 0 ? ` (${s.panchayats.join(', ')})` : '';
+            return `<option value="${esc(s.id)}">${esc(s.name)}${esc(gps)}</option>`;
+          }).join('');
+        }
+        const gps = Array.from(new Set(state.records.map((r) => r.panchayat).filter(Boolean))).sort();
+        const fp = document.getElementById('filter-panchayat');
+        if (fp) fp.innerHTML = `<option value="ALL">सभी पंचायतें (${gps.length})</option>` + gps.map((g) => `<option value="${esc(g)}">${esc(g)}</option>`).join('');
+        const fc = document.getElementById('filter-category');
+        if (fc) fc.innerHTML = `<option value="ALL">सभी कोटि</option><option value="SC_ST">SC / ST</option><option value="SC">SC</option><option value="ST">ST</option><option value="OTHERS">OTHERS</option>`;
+        const fj = document.getElementById('filter-jobcard');
+        if (fj) fj.innerHTML = `<option value="ALL">सभी लाभुक</option><option value="DIST_SANCTIONED">🏛️ जिला से स्वीकृत</option><option value="DRDA_PENDING">⏳ DRDA स्वीकृति बाकी</option>`;
+      }
+
+      function applyRoleUI() {
+        const logged = Boolean(state.auth);
+        document.getElementById('auth-gate').classList.toggle('hidden', logged);
+        const shell = document.getElementById('app-shell');
+        shell.classList.toggle('hidden', !logged);
+        shell.classList.toggle('flex', logged);
+        if (!logged) return;
+        document.getElementById('header-role-label').textContent = isSuperMaster() ? '👑 सुपर मास्टर' : isMaster() ? '🛡️ मास्टर' : '👷 सहायक';
+        document.querySelectorAll('[data-master-only="true"]').forEach((el) => el.classList.toggle('hidden', !isMaster()));
+        document.querySelectorAll('[data-super-only="true"]').forEach((el) => el.classList.toggle('hidden', !isSuperMaster()));
+        populateFilters();
+        renderAll();
+      }
+
+      function initFirebase() {
+        if (typeof window.firebase === 'undefined') return;
+        try {
+          const app = firebase.apps.find((a) => a.name === 'pmayg_preview_app') || firebase.initializeApp({ apiKey: 'AIzaSyDummy', databaseURL: DEFAULT_FIREBASE_CONFIG.databaseURL }, 'pmayg_preview_app');
+          fbDbRef = app.database().ref('khizarsarai_pmayg_portal');
+
+          const setStatus = (label, ok) => {
+            const st = document.getElementById('auth-fb-status');
+            if (st) { st.textContent = `● ${label}`; st.className = ok ? 'font-bold text-emerald-700' : 'font-semibold text-rose-600'; }
+            const dot = document.getElementById('header-fb-dot');
+            const txt = document.getElementById('header-fb-text');
+            if (dot) dot.className = `h-2.5 w-2.5 rounded-full ${ok ? 'bg-emerald-500' : 'bg-rose-500'}`;
+            if (txt) txt.textContent = label;
+          };
+
+          fbDbRef.child('meta').on('value', (snap) => {
+            const meta = snap.val();
+            if (meta && typeof meta === 'object') {
+              if (meta.masterPin) state.masterPin = String(meta.masterPin);
+              if (meta.superMasterPin) state.superMasterPin = String(meta.superMasterPin);
+              if (meta.publicPin) state.publicPin = String(meta.publicPin);
+              if (Array.isArray(meta.sahayaks) && meta.sahayaks.length > 0) {
+                state.sahayaks = meta.sahayaks.map((s, idx) => ({
+                  id: String(s.id || `s${idx + 1}`),
+                  name: String(s.name || `सहायक ${idx + 1}`),
+                  pin: String(s.pin || '1111'),
+                  panchayats: Array.isArray(s.panchayats) ? s.panchayats : []
+                }));
+              }
+              populateFilters();
+              if (state.auth) renderAll();
+            }
+          });
+
+          const attachNode = (nodeName) => {
+            fbNode = nodeName;
+            fbDbRef.child(nodeName).on('value', (snap) => {
+              const val = snap.val();
+              if (!val || typeof val !== 'object') return;
+              const list = [];
+              for (const k of Object.keys(val)) {
+                const rec = normalizeRecord(val[k], k);
+                if (rec) list.push(rec);
+              }
+              if (list.length > 0 && (list.length >= state.records.length || state.records.length === 0 || list.length >= 100)) {
+                state.records = list;
+                saveLocal();
+              }
+              setStatus(`Firebase Live (${state.records.length})`, true);
+              populateFilters();
+              if (state.auth) renderAll();
+            }, () => setStatus('Firebase त्रुटि', false));
+          };
+
+          Promise.all([
+            fbDbRef.child('records').once('value').catch(() => null),
+            fbDbRef.child('recordsMap').once('value').catch(() => null)
+          ]).then(([recSnap, mapSnap]) => {
+            const recCount = recSnap && recSnap.val() ? Object.keys(recSnap.val()).length : 0;
+            const mapCount = mapSnap && mapSnap.val() ? Object.keys(mapSnap.val()).length : 0;
+            attachNode(recCount >= mapCount ? 'records' : 'recordsMap');
+          });
+        } catch (_) {}
+      }
+
+      function bindEvents() {
+        document.addEventListener('submit', (e) => {
+          const form = e.target.closest('form[data-submit]');
+          if (!form) return;
+          e.preventDefault();
+          if (form.dataset.submit === 'auth-login-submit') {
+            const pin = String(document.getElementById('auth-pin-input').value || '').trim();
+            if (state.authTab === 'master' && (pin === state.superMasterPin || pin === state.masterPin)) {
+              state.auth = { role: 'master', isSuper: pin === state.superMasterPin };
+            } else if (state.authTab === 'sahayak' && pin === '1111') {
+              state.auth = { role: 'sahayak', sahayakId: document.getElementById('auth-sahayak-select').value };
+            } else if (state.authTab === 'public' && pin === state.publicPin) {
+              state.auth = { role: 'public' };
+            } else {
+              const err = document.getElementById('auth-error-msg');
+              err.textContent = '❌ गलत PIN!';
+              err.classList.remove('hidden');
+              return;
+            }
+            sessionStorage.setItem(AUTH_KEY, JSON.stringify(state.auth));
+            applyRoleUI();
+          } else if (form.dataset.submit === 'save-sanction-details') {
+            const rec = state.records.find((r) => r.id === document.getElementById('sp-rec-id').value);
+            if (!rec) return;
+            rec.priorityOrder = document.getElementById('sp-priority').value;
+            rec.aadhaarNo = document.getElementById('sp-aadhaar').value;
+            rec.khataKhesra = document.getElementById('sp-khata').value;
+            rec.remarks = document.getElementById('sp-remarks').value || 'योग्य';
+            rec.status = 'eligible';
+            addLog(rec, 'योग्य सत्यापित');
+            saveLocal();
+            pushRecord(rec);
+            document.getElementById('sanction-modal').classList.add('hidden');
+            renderAll();
+            toast(`✅ ${rec.name} सेव हो गया!`);
+          }
+        });
+
+        document.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-action]');
+          if (!btn) return;
+          const a = btn.dataset.action;
+          const rec = state.records.find((r) => r.id === btn.dataset.id);
+          if (a === 'switch-auth-tab') {
+            state.authTab = btn.dataset.authTab;
+            document.getElementById('auth-sahayak-field').classList.toggle('hidden', state.authTab !== 'sahayak');
+            document.getElementById('auth-public-info').classList.toggle('hidden', state.authTab !== 'public');
+          } else if (a === 'logout') {
+            sessionStorage.removeItem(AUTH_KEY);
+            state.auth = null;
+            applyRoleUI();
+          } else if (a === 'switch-main-tab') {
+            state.activeTab = btn.dataset.tab;
+            renderAll();
+          } else if (a === 'close-sanction-modal') {
+            document.getElementById('sanction-modal').classList.add('hidden');
+          } else if (a === 'select-all-visible-eligible') {
+            getFiltered().filter((r) => r.status === 'eligible' && !r.sentToDrda && !r.holdFromDrda).forEach((r) => state.selectedIds.add(r.id));
+            renderAll();
+          } else if (a === 'select-all-visible-drda') {
+            getFiltered().filter((r) => r.sentToDrda).forEach((r) => state.selectedIds.add(r.id));
+            renderAll();
+          } else if (a === 'clear-sanction-selection') {
+            state.selectedIds.clear();
+            renderAll();
+          } else if (a === 'set-status' && rec) {
+            if (btn.dataset.status === 'eligible') {
+              document.getElementById('sp-rec-id').value = rec.id;
+              document.getElementById('sp-name').textContent = `${rec.name} (${rec.regNo})`;
+              document.getElementById('sanction-modal').classList.remove('hidden');
+            } else {
+              rec.status = btn.dataset.status;
+              rec.sentToDrda = false;
+              rec.holdFromDrda = false;
+              addLog(rec, `स्थिति: ${rec.status}`);
+              saveLocal(); pushRecord(rec); renderAll();
+            }
+          } else if (a === 'send-drda' && rec) {
+            rec.sentToDrda = true; rec.holdFromDrda = false; addLog(rec, 'Sent to DRDA'); saveLocal(); pushRecord(rec); renderAll();
+          } else if (a === 'hold-rec' && rec) {
+            rec.holdFromDrda = true; addLog(rec, 'Hold में रखा गया'); saveLocal(); pushRecord(rec); renderAll();
+          } else if (a === 'release-hold' && rec) {
+            rec.holdFromDrda = false; addLog(rec, 'Hold से वापस'); saveLocal(); pushRecord(rec); renderAll();
+          } else if (a === 'rollback-drda' && rec && isSuperMaster()) {
+            rec.sentToDrda = false; addLog(rec, 'DRDA से वापस'); saveLocal(); pushRecord(rec); renderAll();
+          } else if ((a === 'mark-sanction' || a === 'unmark-sanction') && rec) {
+            if (!isSuperMaster()) { toast('⚠️ केवल सुपर मास्टर अथॉरिटी को अधिकार है', 'warn'); return; }
+            rec.districtSanctioned = a === 'mark-sanction';
+            addLog(rec, rec.districtSanctioned ? 'जिला स्वीकृत मार्क' : 'जिला स्वीकृति हटाई गई');
+            saveLocal(); pushRecord(rec); renderAll();
+          } else if (a === 'sanction-selected-district') {
+            if (!isSuperMaster()) { toast('⚠️ केवल सुपर मास्टर अथॉरिटी को अधिकार है', 'warn'); return; }
+            const list = getFiltered().filter((r) => r.sentToDrda && state.selectedIds.has(r.id));
+            list.forEach((r) => { r.districtSanctioned = true; addLog(r, 'जिला स्वीकृत मार्क'); pushRecord(r); });
+            saveLocal(); renderAll(); toast(`🏛️ ${list.length} स्वीकृत मार्क!`);
+          } else if (a === 'rollback-selected-drda') {
+            if (!isSuperMaster()) { toast('⚠️ केवल सुपर मास्टर अथॉरिटी को अधिकार है', 'warn'); return; }
+            const list = getFiltered().filter((r) => r.sentToDrda && state.selectedIds.has(r.id));
+            list.forEach((r) => { r.sentToDrda = false; addLog(r, 'DRDA से वापस'); pushRecord(r); });
+            saveLocal(); renderAll(); toast(`↩ ${list.length} वापस आए!`);
+          } else if (a === 'export-sanction-excel') {
+            if (typeof XLSX === 'undefined') return;
+            const list = getFiltered().filter((r) => state.selectedIds.size > 0 ? state.selectedIds.has(r.id) : r.status === 'eligible');
+            const ws = XLSX.utils.json_to_sheet(list.map((r, i) => ({ Sr: i + 1, ID: r.regNo, Name: r.name, GP: r.panchayat, Category: r.category, Sanctioned: r.districtSanctioned ? 'YES' : '' })));
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Sanction');
+            XLSX.writeFile(wb, 'Khizarsarai_Sanction.xlsx');
+          }
+        });
+
+        document.addEventListener('change', (e) => {
+          const ch = e.target.dataset.change;
+          if (!ch) return;
+          if (ch === 'toggle-select') {
+            if (e.target.checked) state.selectedIds.add(e.target.dataset.id);
+            else state.selectedIds.delete(e.target.dataset.id);
+            renderAll();
+          } else if (ch === 'filter-sahayak') { state.filters.sahayak = e.target.value; renderAll(); }
+          else if (ch === 'filter-panchayat') { state.filters.panchayat = e.target.value; renderAll(); }
+          else if (ch === 'filter-category') { state.filters.category = e.target.value; renderAll(); }
+          else if (ch === 'filter-jobcard') { state.filters.jobCard = e.target.value; renderAll(); }
+        });
+
+        document.addEventListener('input', (e) => {
+          if (e.target.dataset.input === 'filter-search') { state.filters.search = e.target.value; renderAll(); }
+        });
+      }
+
+      function init() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) { const p = JSON.parse(raw); if (Array.isArray(p.records)) state.records = p.records; }
+          const sess = sessionStorage.getItem(AUTH_KEY);
+          if (sess) state.auth = JSON.parse(sess);
+        } catch (_) {}
+        populateFilters();
+        bindEvents();
+        applyRoleUI();
+        initFirebase();
+      }
+
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+      else init();
+    })();
+  </script>
+</body>
+</html>
