@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>प्रधानमंत्री आवास योजना - ग्रामीण — खिजरसराय पोर्टल</title>
+
+  <!-- Google Font: Inter & Noto Sans Devanagari -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- SheetJS with Cell Styling & Borders (xlsx-js-style) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+
+  <!-- html2pdf.js for Direct Auto-Download PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <!-- Firebase App & Realtime Database Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+      background-color: #f6f7f5;
+      color: #1c1917;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #f5f5f4; }
+    ::-webkit-scrollbar-thumb { background: #d6d3d1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #a8a29e; }
+    #print-report-container { display: none; }
+
+    @media print {
+      @page { size: A4 landscape; margin: 8mm 8mm 10mm 8mm; }
+      body { background: #ffffff !important; color: #000000 !important; margin: 0 !important; padding: 0 !important; }
+      #auth-gate, #app-shell, #setup-modal, #firebase-modal, #dedupe-modal, #sanction-modal, #share-mobile-modal, #sync-overlay, #toast-container { display: none !important; }
+      #print-report-container { display: block !important; width: 100% !important; font-family: 'Noto Sans Devanagari', 'Inter', sans-serif !important; color: #000 !important; }
+      .sanction-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 11px; }
+      .sanction-table th, .sanction-table td { border: 1.2px solid #000; padding: 4px 5px; vertical-align: middle; word-wrap: break-word; line-height: 1.3; }
+      .sanction-table th { background-color: #f3f4f6 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-weight: 800; text-align: center; }
+      .sanction-table tr { page-break-inside: avoid; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="pointer-events-none fixed bottom-4 right-4 z-[100] flex max-w-sm flex-col gap-2"></div>
+
+  <!-- LOGIN GATE -->
+  <div id="auth-gate" class="fixed inset-0 z-40 flex items-center justify-center bg-stone-900/80 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-2xl">
+      <div class="bg-gradient-to-r from-emerald-900 to-emerald-800 px-6 py-5 text-white">
+        <div class="flex items-center gap-3.5">
+          <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-2xl shadow-inner">🏠</div>
+          <div>
+            <h1 class="text-base font-extrabold leading-tight sm:text-lg">प्रधानमंत्री आवास योजना - ग्रामीण</h1>
+            <p class="mt-0.5 text-xs font-medium text-emerald-100">प्रखंड: खिजरसराय • जिला: गया (बिहार)</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-1.5 border-b border-stone-200 bg-stone-50 p-2">
+        <button type="button" id="auth-tab-sahayak" data-action="switch-auth-tab" data-auth-tab="sahayak" class="min-h-10 cursor-pointer rounded-xl px-2 text-xs font-extrabold transition">👷 सहायक</button>
+        <button type="button" id="auth-tab-master" data-action="switch-auth-tab" data-auth-tab="master" class="min-h-10 cursor-pointer rounded-xl px-2 text-xs font-extrabold transition">🛡️ मास्टर</button>
+        <button type="button" id="auth-tab-public" data-action="switch-auth-tab" data-auth-tab="public" class="min-h-10 cursor-pointer rounded-xl px-2 text-xs font-extrabold transition">👁️ पब्लिक</button>
+      </div>
+
+      <form id="auth-login-form" data-submit="auth-login-submit" class="space-y-4 p-6">
+        <div id="auth-sahayak-field">
+          <label for="auth-sahayak-select" class="mb-1.5 block text-xs font-extrabold text-stone-700">अपना नाम / सहायक चुनें *</label>
+          <select id="auth-sahayak-select" class="min-h-11 w-full rounded-xl border border-stone-300 bg-white px-3.5 text-sm font-bold text-stone-900 focus:border-emerald-700 focus:outline-none"></select>
+        </div>
+
+        <div id="auth-public-info" class="hidden rounded-2xl border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-xs text-sky-900">
+          <div class="font-extrabold">👁️ पब्लिक व्यू / मोबाइल नंबर से शेयर सूची</div>
+          <p class="mt-0.5 text-[11px] leading-relaxed text-sky-800">पब्लिक व्यू PIN दर्ज करके पूरी सूची देखें, <strong>या अपना 10 अंकों का मोबाइल नंबर</strong> दर्ज करें।</p>
+        </div>
+
+        <div id="auth-pin-field">
+          <label id="auth-pin-label" for="auth-pin-input" class="mb-1.5 block text-xs font-extrabold text-stone-700">सहायक PIN दर्ज करें *</label>
+          <input id="auth-pin-input" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" class="min-h-11 w-full rounded-xl border border-stone-300 bg-white px-4 text-center text-base font-extrabold tracking-widest text-stone-900 focus:border-emerald-700 focus:outline-none" />
+        </div>
+
+        <div id="auth-error-msg" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-center text-xs font-bold text-rose-700"></div>
+
+        <button id="auth-submit-btn" type="submit" class="min-h-11 w-full cursor-pointer rounded-xl bg-emerald-800 text-sm font-extrabold text-white shadow-sm transition hover:bg-emerald-900">लॉगिन करें →</button>
+
+        <div class="flex items-center justify-center border-t border-stone-100 pt-3 text-[11px] font-semibold text-stone-500">
+          <span id="auth-fb-status">● Firebase Live सिंक सक्रिय</span>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION SHELL -->
+  <div id="app-shell" class="hidden min-h-screen flex-col">
+    <header class="z-30 border-b border-stone-200 bg-white/95 shadow-sm backdrop-blur md:sticky md:top-0">
+      <div class="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-3 py-3 sm:px-6">
+        <div class="flex min-w-0 items-center gap-3">
+          <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-900 text-xl text-white shadow-sm">🏠</div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="truncate text-sm font-extrabold text-stone-900 sm:text-base">प्रधानमंत्री आवास योजना - ग्रामीण सर्वे सत्यापन</h1>
+              <span id="readonly-top-badge" class="hidden rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[11px] font-extrabold text-sky-800">👁️ केवल देखने हेतु</span>
+            </div>
+            <p id="header-subtitle" class="mt-0.5 text-[11px] font-semibold text-stone-500">प्रखंड: खिजरसराय • 6 सहायक • 16 पंचायत</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/70 py-1 pl-3 pr-1.5 text-xs font-extrabold text-emerald-900">
+            <span id="header-role-label">🛡️ मास्टर एडमिन</span>
+            <button type="button" data-action="logout" class="cursor-pointer rounded-full bg-white px-2.5 py-1 text-[11px] font-extrabold text-rose-700 shadow-sm hover:bg-rose-50">लॉगआउट</button>
+          </div>
+
+          <button type="button" id="header-fb-badge" data-action="open-firebase-modal" class="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-stone-200 bg-stone-50 px-3 text-xs font-bold text-stone-700 hover:bg-stone-100">
+            <span id="header-fb-dot" class="h-2.5 w-2.5 rounded-full bg-amber-400"></span>
+            <span id="header-fb-text">कनेक्ट हो रहा है...</span>
+          </button>
+
+          <button type="button" data-action="copy-fb-share-link" data-master-only="true" class="hidden min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 text-xs font-extrabold text-sky-900 hover:bg-sky-100">
+            <span>📲</span><span class="hidden sm:inline">लाइव लिंक शेयर</span>
+          </button>
+
+          <button type="button" data-action="open-setup-modal" data-super-only="true" class="hidden min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-stone-300 bg-white px-3.5 text-xs font-extrabold text-stone-800 shadow-sm hover:bg-stone-50">
+            <span>⚙️</span><span>सहायक / पंचायत / PIN</span>
+          </button>
+
+          <div class="relative hidden" data-sahayak-tabs-wrap="true">
+            <button type="button" id="excel-menu-btn" data-action="toggle-excel-menu" class="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full bg-emerald-900 px-4 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-950">
+              <span>Excel / Print</span><span class="text-[10px]">▼</span>
+            </button>
+            <div id="excel-menu-dropdown" class="hidden absolute right-0 mt-2 w-64 origin-top-right rounded-2xl border border-stone-200 bg-white p-1.5 shadow-xl z-50">
+              <button type="button" data-action="print-sanction-proforma" class="flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-extrabold text-amber-900 hover:bg-amber-50">📑 Awas Plus 2.0 स्वीकृति प्रपत्र PDF</button>
+              <button type="button" data-action="export-sanction-excel" class="flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-extrabold text-emerald-950 hover:bg-emerald-50">📗 स्वीकृति प्रपत्र Excel</button>
+              <button type="button" data-action="export-rejection-excel" class="flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-extrabold text-rose-950 hover:bg-rose-50">📕 अस्वीकृति प्रपत्र Excel</button>
+              <button type="button" data-action="export-excel" class="flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-emerald-900 hover:bg-emerald-50">📊 Excel रिपोर्ट डाउनलोड (.xlsx)</button>
+              <button type="button" data-action="export-awaas-csv" class="flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-sky-900 hover:bg-sky-50">📄 Awaas+ JSON CSV</button>
+              <button type="button" data-action="download-awaas-json-sample" class="flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-cyan-900 hover:bg-cyan-50">📋 Awaas+ JSON Sample</button>
+              <div data-super-only="true" class="my-1 border-t border-stone-100"></div>
+              <button type="button" data-action="trigger-import-excel" data-super-only="true" class="flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-indigo-900 hover:bg-indigo-50">📤 Excel / बैकअप अपलोड</button>
+              <button type="button" data-action="trigger-jc-id-excel" data-super-only="true" class="flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-amber-900 hover:bg-amber-50">🆔 ID से जॉब कार्ड / Priority अपलोड</button>
+              <button type="button" data-action="download-sample" data-super-only="true" class="flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-stone-600 hover:bg-stone-100">📋 Sample Format CSV</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="mx-auto w-full max-w-7xl flex-1 space-y-5 px-3 py-4 sm:px-6 sm:py-6">
+      <div id="fb-sync-banner" class="hidden"></div>
+
+      <!-- FILTER & QUICK ACTIONS CARD -->
+      <section class="rounded-3xl border border-stone-200 bg-white p-4 shadow-sm">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+          <div>
+            <label for="filter-sahayak" class="mb-1 block text-[11px] font-bold text-stone-500">सहायक</label>
+            <select id="filter-sahayak" data-change="filter-sahayak" class="min-h-10 w-full rounded-2xl border border-stone-300 bg-white px-3 text-xs font-bold text-stone-900 focus:border-emerald-700 focus:outline-none"></select>
+          </div>
+          <div>
+            <label for="filter-panchayat" class="mb-1 block text-[11px] font-bold text-stone-500">पंचायत</label>
+            <select id="filter-panchayat" data-change="filter-panchayat" class="min-h-10 w-full rounded-2xl border border-stone-300 bg-white px-3 text-xs font-bold text-stone-900 focus:border-emerald-700 focus:outline-none"></select>
+          </div>
+          <div>
+            <label for="filter-village" class="mb-1 block text-[11px] font-bold text-stone-500">ग्राम / वार्ड (Village)</label>
+            <select id="filter-village" data-change="filter-village" class="min-h-10 w-full rounded-2xl border border-stone-300 bg-white px-3 text-xs font-bold text-stone-900 focus:border-emerald-700 focus:outline-none"></select>
+          </div>
+          <div>
+            <label for="filter-category" class="mb-1 block text-[11px] font-extrabold text-emerald-800">कोटि (Category)</label>
+            <select id="filter-category" data-change="filter-category" class="min-h-10 w-full rounded-2xl border-2 border-emerald-400 bg-emerald-50/50 px-3 text-xs font-extrabold text-emerald-950 focus:border-emerald-700 focus:outline-none"></select>
+          </div>
+          <div>
+            <label for="filter-jobcard" class="mb-1 block text-[11px] font-bold text-stone-500">जॉब कार्ड / एंट्री फ़िल्टर</label>
+            <select id="filter-jobcard" data-change="filter-jobcard" class="min-h-10 w-full rounded-2xl border border-stone-300 bg-white px-3 text-xs font-bold text-stone-900 focus:border-emerald-700 focus:outline-none"></select>
+          </div>
+          <div>
+            <label for="filter-search" class="mb-1 block text-[11px] font-bold text-stone-500">नाम / ID / जॉब कार्ड खोजें</label>
+            <div class="relative">
+              <input id="filter-search" type="text" data-input="filter-search" placeholder="नाम, BH ID, पिता का नाम..." class="min-h-10 w-full rounded-2xl border border-stone-300 bg-white pl-3 pr-8 text-xs font-semibold text-stone-900 focus:border-emerald-700 focus:outline-none" />
+              <button type="button" id="clear-search-btn" data-action="clear-search" class="hidden absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-full bg-stone-200 px-1.5 py-0.5 text-[10px] font-extrabold text-stone-700">✕</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="filtered-count-pill" class="rounded-full bg-stone-100 px-3 py-1.5 text-xs font-extrabold text-stone-700">कुल प्रदर्शित: 0</span>
+            <button type="button" id="reset-filters-btn" data-action="reset-filters" class="hidden cursor-pointer rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-extrabold text-rose-700 hover:bg-rose-100">✕ फ़िल्टर हटाएं</button>
+          </div>
+
+          <div data-sahayak-tabs-wrap="true" class="hidden flex-wrap items-center gap-2">
+            <button type="button" data-action="open-share-mobile-modal" data-super-only="true" class="hidden min-h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-sky-700 px-3.5 text-xs font-extrabold text-white shadow-sm hover:bg-sky-800">📲 मोबाइल नंबर से शेयर करें</button>
+            <button type="button" data-action="print-sanction-proforma" data-selected-only="true" class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-800">☑️ चयनित PDF (<span id="sel-sanction-pdf-count">0</span>)</button>
+            <button type="button" data-action="export-sanction-excel" data-selected-only="true" class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-400 bg-emerald-50 px-3.5 text-xs font-extrabold text-emerald-950 shadow-sm hover:bg-emerald-100">☑️ चयनित Excel (<span id="sel-sanction-xls-count">0</span>)</button>
+            <button type="button" data-action="print-sanction-proforma" data-only-new="true" class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 text-xs font-extrabold text-white shadow-sm hover:bg-amber-700">🆕 नया प्रपत्र PDF (<span id="new-sanction-pdf-count">0</span>)</button>
+            <button type="button" data-action="print-sanction-proforma" class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-amber-400 px-3.5 text-xs font-extrabold text-stone-950 shadow-sm hover:bg-amber-300">📑 संपूर्ण प्रपत्र PDF (All)</button>
+            <button type="button" data-action="export-sanction-excel" data-only-new="true" class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-teal-700 px-3.5 text-xs font-extrabold text-white shadow-sm hover:bg-teal-800">🆕 नया प्रपत्र Excel (<span id="new-sanction-xls-count">0</span>)</button>
+            <button type="button" data-action="export-sanction-excel" class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-amber-400 bg-amber-50 px-3.5 text-xs font-extrabold text-amber-950 shadow-sm hover:bg-amber-100">📗 संपूर्ण प्रपत्र Excel (All)</button>
+            <button type="button" data-action="export-rejection-excel" data-selected-only="true" class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-rose-400 bg-rose-50 px-3.5 text-xs font-extrabold text-rose-950 shadow-sm hover:bg-rose-100">☑️ चयनित अयोग्य Excel (<span id="sel-rejection-xls-count">0</span>)</button>
+            <button type="button" data-action="export-rejection-excel" data-only-new="true" class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-pink-300 bg-pink-50 px-3.5 text-xs font-extrabold text-pink-950 shadow-sm hover:bg-pink-100">🆕 नया अस्वीकृति Excel (<span id="new-rejection-xls-count">0</span>)</button>
+            <button type="button" data-action="export-rejection-excel" class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-3.5 text-xs font-extrabold text-rose-950 shadow-sm hover:bg-rose-100">📕 संपूर्ण अस्वीकृति Excel (All)</button>
+            <button type="button" data-action="export-excel" class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-800 px-3.5 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-900">📥 Excel (.xlsx)</button>
+            <button type="button" data-action="export-awaas-csv" class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3.5 text-xs font-extrabold text-sky-900 hover:bg-sky-100">📄 Awaas+ JSON CSV</button>
+            <button type="button" data-action="export-awaas-csv" data-selected-only="true" class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-sky-700 px-3.5 text-xs font-extrabold text-white shadow-sm hover:bg-sky-800">☑️ चयनित Awaas+ JSON (<span id="sel-awaas-json-count">0</span>)</button>
+            <button type="button" data-action="download-awaas-json-sample" class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-cyan-200 bg-cyan-50 px-3 text-xs font-extrabold text-cyan-900 hover:bg-cyan-100">📋 Awaas+ JSON Sample</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TABBED NAVIGATION -->
+      <nav class="flex flex-wrap items-center gap-2 rounded-3xl border border-stone-200 bg-white p-2 shadow-sm">
+        <button type="button" id="nav-tab-dashboard" data-action="switch-main-tab" data-tab="dashboard" class="flex min-h-10 cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-extrabold transition"><span>📊</span><span>डैशबोर्ड</span></button>
+        <button type="button" id="nav-tab-pending" data-action="switch-main-tab" data-tab="pending" class="flex min-h-10 cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-extrabold transition"><span>⏳</span><span>लंबित सूची</span><span id="tab-badge-pending" class="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-extrabold text-amber-900">0</span></button>
+        <button type="button" id="nav-tab-verified" data-action="switch-main-tab" data-tab="verified" class="flex min-h-10 cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-extrabold transition"><span>✅</span><span>सत्यापित सूची</span><span id="tab-badge-verified" class="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-extrabold text-emerald-900">0</span></button>
+        <button type="button" id="nav-tab-hold" data-action="switch-main-tab" data-tab="hold" class="flex min-h-10 cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-extrabold transition"><span>⏸</span><span>Hold / रोका गया</span><span id="tab-badge-hold" class="rounded-full bg-orange-100 px-2 py-0.5 text-[11px] font-extrabold text-orange-900">0</span></button>
+        <button type="button" id="nav-tab-drda" data-action="switch-main-tab" data-tab="drda" class="flex min-h-10 cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-extrabold transition"><span>📤</span><span>Sent to DRDA</span><span id="tab-badge-drda" class="rounded-full bg-purple-100 px-2 py-0.5 text-[11px] font-extrabold text-purple-900">0</span></button>
+        <button type="button" id="nav-tab-jctable" data-action="switch-main-tab" data-tab="jctable" class="flex min-h-10 cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-extrabold transition"><span>📋</span><span>जॉब कार्ड टेबल</span></button>
+      </nav>
+
+      <!-- VIEW 1: DASHBOARD -->
+      <section id="view-dashboard" class="space-y-5">
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
+          <button type="button" data-action="kpi-jump" data-jump="all" class="cursor-pointer rounded-3xl border border-stone-200 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+            <div class="text-xs font-bold text-stone-500">कुल सर्वे सूची</div>
+            <div id="kpi-total" class="mt-2 text-2xl font-extrabold text-stone-900">0</div>
+            <div class="mt-1.5 text-[11px] font-bold text-stone-500">सभी लाभुक →</div>
+          </button>
+          <button type="button" data-action="kpi-jump" data-jump="pending" class="cursor-pointer rounded-3xl border border-amber-200 bg-amber-50/70 p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+            <div class="text-xs font-bold text-amber-800">⏳ लंबित</div>
+            <div id="kpi-pending" class="mt-2 text-2xl font-extrabold text-amber-950">0</div>
+            <div class="mt-1.5 text-[11px] font-bold text-amber-700">सत्यापन बाकी →</div>
+          </button>
+          <button type="button" data-action="kpi-jump" data-jump="verified" class="cursor-pointer rounded-3xl border border-emerald-200 bg-emerald-50/70 p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+            <div class="text-xs font-bold text-emerald-800">✅ कुल सत्यापित</div>
+            <div id="kpi-verified" class="mt-2 text-2xl font-extrabold text-emerald-950">0</div>
+            <div id="kpi-percent" class="mt-1.5 text-[11px] font-bold text-emerald-700">0% पूर्ण →</div>
+          </button>
+          <button type="button" data-action="kpi-jump" data-jump="eligible" class="cursor-pointer rounded-3xl border border-teal-200 bg-teal-50/70 p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+            <div class="text-xs font-bold text-teal-800">✓ योग्य</div>
+            <div id="kpi-eligible" class="mt-2 text-2xl font-extrabold text-teal-950">0</div>
+            <div class="mt-1.5 text-[11px] font-bold text-teal-700">योग्य सूची →</div>
+          </button>
+          <button type="button" data-action="kpi-jump" data-jump="drda" class="cursor-pointer rounded-3xl border border-purple-200 bg-purple-50/70 p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+            <div class="text-xs font-bold text-purple-800">📤 Sent to DRDA</div>
+            <div id="kpi-drda" class="mt-2 text-2xl font-extrabold text-purple-950">0</div>
+            <div class="mt-1.5 text-[11px] font-bold text-purple-700">DRDA सूची →</div>
+          </button>
+          <button type="button" data-action="kpi-jump" data-jump="ineligible" class="cursor-pointer rounded-3xl border border-rose-200 bg-rose-50/70 p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+            <div class="text-xs font-bold text-rose-800">✕ अयोग्य</div>
+            <div id="kpi-ineligible" class="mt-2 text-2xl font-extrabold text-rose-950">0</div>
+            <div class="mt-1.5 text-[11px] font-bold text-rose-700">अयोग्य सूची →</div>
+          </button>
+          <button type="button" data-action="kpi-jump" data-jump="migrated" class="cursor-pointer rounded-3xl border border-indigo-200 bg-indigo-50/70 p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+            <div class="text-xs font-bold text-indigo-800">✈ अस्थाई पलायन</div>
+            <div id="kpi-migrated" class="mt-2 text-2xl font-extrabold text-indigo-950">0</div>
+            <div class="mt-1.5 text-[11px] font-bold text-indigo-700">पलायन सूची →</div>
+          </button>
+        </div>
+
+        <div class="overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 px-5 py-4">
+            <div>
+              <h2 class="text-sm font-extrabold text-stone-900">पंचायतवार सत्यापन एवं जॉब कार्ड प्रगति</h2>
+              <p class="text-[11px] font-medium text-stone-500">किसी भी पंचायत पर क्लिक करके सीधे उसकी सूची खोलें</p>
+            </div>
+            <span id="dashboard-jc-summary-badge" class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-extrabold text-emerald-900">जॉब कार्ड अपडेट: 0 / 0</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[740px] text-left text-xs">
+              <thead class="border-b border-stone-200 bg-stone-50 text-[11px] font-extrabold text-stone-600">
+                <tr>
+                  <th class="px-4 py-3">पंचायत</th>
+                  <th class="px-4 py-3">सहायक</th>
+                  <th class="px-3 py-3 text-center">कुल</th>
+                  <th class="px-3 py-3 text-center">लंबित</th>
+                  <th class="px-3 py-3 text-center">योग्य</th>
+                  <th class="px-3 py-3 text-center">Sent to DRDA</th>
+                  <th class="px-3 py-3 text-center">अयोग्य</th>
+                  <th class="px-3 py-3 text-center">पलायन</th>
+                  <th class="px-3 py-3 text-center">जॉब कार्ड</th>
+                  <th class="px-4 py-3 text-center">VB-G RAM G</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-panchayat-tbody" class="divide-y divide-stone-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: PENDING LIST -->
+      <section id="view-pending" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3">
+          <div class="flex items-center gap-2">
+            <span class="h-2.5 w-2.5 rounded-full bg-amber-500"></span>
+            <h2 class="text-sm font-extrabold text-amber-950">लंबित लाभुक सूची (Pending Verification)</h2>
+            <span id="pending-section-count" class="rounded-full bg-white px-2.5 py-0.5 text-xs font-extrabold text-amber-900 shadow-sm">0</span>
+          </div>
+          <div id="pending-pagination-top" class="flex items-center gap-1.5 text-xs"></div>
+        </div>
+        <div id="pending-cards-list" class="space-y-3"></div>
+        <div id="pending-pagination-bottom" class="flex items-center justify-center gap-2 pt-2 text-xs"></div>
+      </section>
+
+      <!-- VIEW 3: VERIFIED LIST -->
+      <section id="view-verified" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3">
+          <div class="flex items-center gap-2">
+            <span class="h-2.5 w-2.5 rounded-full bg-emerald-600"></span>
+            <h2 class="text-sm font-extrabold text-emerald-950">सत्यापित सूची (Submitted)</h2>
+            <span id="verified-section-count" class="rounded-full bg-white px-2.5 py-0.5 text-xs font-extrabold text-emerald-900 shadow-sm">0</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-action="set-verified-subfilter" data-subfilter="all" id="vsub-all" class="cursor-pointer rounded-full px-3 py-1 text-xs font-extrabold transition">सभी (0)</button>
+            <button type="button" data-action="set-verified-subfilter" data-subfilter="eligible" id="vsub-eligible" class="cursor-pointer rounded-full px-3 py-1 text-xs font-extrabold transition">केवल योग्य (0)</button>
+            <button type="button" data-action="set-verified-subfilter" data-subfilter="today_eligible" id="vsub-today-eligible" class="cursor-pointer rounded-full px-3 py-1 text-xs font-extrabold transition">📅 आज के योग्य (0)</button>
+            <button type="button" data-action="set-verified-subfilter" data-subfilter="ineligible" id="vsub-ineligible" class="cursor-pointer rounded-full px-3 py-1 text-xs font-extrabold transition">केवल अयोग्य (0)</button>
+            <button type="button" data-action="set-verified-subfilter" data-subfilter="today_ineligible" id="vsub-today-ineligible" class="cursor-pointer rounded-full px-3 py-1 text-xs font-extrabold transition">📅 आज के अयोग्य (0)</button>
+            <button type="button" data-action="set-verified-subfilter" data-subfilter="migrated" id="vsub-migrated" class="cursor-pointer rounded-full px-3 py-1 text-xs font-extrabold transition">अस्थाई पलायन (0)</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-white px-4 py-2.5 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-extrabold text-stone-700">☑️ प्रपत्र / बल्क चयन:</span>
+            <button type="button" data-action="select-all-visible-eligible" class="cursor-pointer rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-emerald-900 hover:bg-emerald-100">सभी फ़िल्टर किए योग्य चुनें</button>
+            <button type="button" data-action="select-today-eligible" class="cursor-pointer rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-extrabold text-amber-900 hover:bg-amber-100">📅 आज के योग्य चुनें</button>
+            <button type="button" data-action="send-selected-to-drda" class="cursor-pointer rounded-lg bg-purple-700 px-3 py-1 text-[11px] font-extrabold text-white hover:bg-purple-800">📤 चयनित को Sent to DRDA भेजें</button>
+            <button type="button" data-action="hold-selected-records" class="cursor-pointer rounded-lg bg-orange-600 px-3 py-1 text-[11px] font-extrabold text-white hover:bg-orange-700">⏸ चयनित को Hold में भेजें</button>
+            <button type="button" data-action="pending-selected-records" class="cursor-pointer rounded-lg border border-amber-400 bg-amber-50 px-2.5 py-1 text-[11px] font-extrabold text-amber-950 hover:bg-amber-100">↩ चयनित को लंबित में भेजें</button>
+            <button type="button" data-action="select-all-visible-ineligible" class="cursor-pointer rounded-lg border border-rose-300 bg-rose-50 px-2.5 py-1 text-[11px] font-extrabold text-rose-900 hover:bg-rose-100">सभी अयोग्य चुनें</button>
+            <button type="button" data-action="clear-sanction-selection" class="cursor-pointer rounded-lg border border-stone-300 bg-stone-100 px-2.5 py-1 text-[11px] font-bold text-stone-700 hover:bg-stone-200">चयन हटाएं</button>
+          </div>
+          <span id="verified-selected-proforma-badge" class="font-extrabold text-emerald-900">प्रपत्र हेतु चयनित: 0</span>
+        </div>
+
+        <div id="verified-cards-list" class="space-y-3"></div>
+        <div id="verified-pagination-bottom" class="flex items-center justify-center gap-2 pt-2 text-xs"></div>
+      </section>
+
+      <!-- VIEW 3B: SENT TO DRDA LIST -->
+      <section id="view-drda" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-purple-200 bg-purple-50/80 px-4 py-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="h-2.5 w-2.5 rounded-full bg-purple-600"></span>
+            <h2 class="text-sm font-extrabold text-purple-950">📤 Sent to DRDA (जिला ग्रामीण विकास अभिकरण को प्रेषित सूची)</h2>
+            <span id="drda-section-count" class="rounded-full bg-white px-2.5 py-0.5 text-xs font-extrabold text-purple-900 shadow-sm">0</span>
+          </div>
+          <div id="drda-pagination-top" class="flex items-center gap-1.5 text-xs"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-purple-200 bg-white px-4 py-2.5 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-extrabold text-purple-950">☑️ DRDA चयन / बल्क एक्शन:</span>
+            <button type="button" data-action="select-all-visible-drda" class="cursor-pointer rounded-lg border border-purple-300 bg-purple-50 px-2.5 py-1 text-[11px] font-extrabold text-purple-900 hover:bg-purple-100">सभी फ़िल्टर किए DRDA लाभुक चुनें</button>
+            <button type="button" data-action="sanction-selected-district" data-super-only="true" class="hidden cursor-pointer rounded-lg bg-emerald-700 px-3 py-1 text-[11px] font-extrabold text-white hover:bg-emerald-800">🏛️ चयनित को जिला स्वीकृत मार्क करें</button>
+            <button type="button" data-action="rollback-selected-drda" data-super-only="true" class="hidden cursor-pointer rounded-lg border border-amber-400 bg-amber-50 px-3 py-1 text-[11px] font-extrabold text-amber-950 hover:bg-amber-100">↩ चयनित को DRDA से वापस लाएं</button>
+            <button type="button" data-action="clear-sanction-selection" class="cursor-pointer rounded-lg border border-stone-300 bg-stone-100 px-2.5 py-1 text-[11px] font-bold text-stone-700 hover:bg-stone-200">चयन हटाएं</button>
+          </div>
+          <span id="drda-selected-badge" class="font-extrabold text-purple-900">प्रपत्र हेतु चयनित: 0</span>
+        </div>
+
+        <div id="drda-cards-list" class="space-y-3"></div>
+        <div id="drda-pagination-bottom" class="flex items-center justify-center gap-2 pt-2 text-xs"></div>
+      </section>
+
+      <!-- VIEW 3C: HOLD LIST -->
+      <section id="view-hold" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-orange-200 bg-orange-50/80 px-4 py-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="h-2.5 w-2.5 rounded-full bg-orange-600"></span>
+            <h2 class="text-sm font-extrabold text-orange-950">⏸ Hold / रोका गया (8-पॉइंट इश्यू या अन्य कारण से रोके गए लाभुक)</h2>
+            <span id="hold-section-count" class="rounded-full bg-white px-2.5 py-0.5 text-xs font-extrabold text-orange-900 shadow-sm">0</span>
+          </div>
+          <div id="hold-pagination-top" class="flex items-center gap-1.5 text-xs"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-orange-200 bg-white px-4 py-2.5 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-extrabold text-orange-950">☑️ Hold चयन / बल्क एक्शन:</span>
+            <button type="button" data-action="select-all-visible-hold" class="cursor-pointer rounded-lg border border-orange-300 bg-orange-50 px-2.5 py-1 text-[11px] font-extrabold text-orange-900 hover:bg-orange-100">सभी फ़िल्टर किए Hold लाभुक चुनें</button>
+            <button type="button" data-action="release-selected-hold" class="cursor-pointer rounded-lg bg-emerald-700 px-3 py-1 text-[11px] font-extrabold text-white hover:bg-emerald-800">↩ चयनित को सत्यापित में वापस लाएं</button>
+            <button type="button" data-action="pending-selected-records" class="cursor-pointer rounded-lg border border-amber-400 bg-amber-50 px-3 py-1 text-[11px] font-extrabold text-amber-950 hover:bg-amber-100">↩ चयनित को लंबित में भेजें</button>
+            <button type="button" data-action="clear-sanction-selection" class="cursor-pointer rounded-lg border border-stone-300 bg-stone-100 px-2.5 py-1 text-[11px] font-bold text-stone-700 hover:bg-stone-200">चयन हटाएं</button>
+          </div>
+          <span id="hold-selected-badge" class="font-extrabold text-orange-900">प्रपत्र हेतु चयनित: 0</span>
+        </div>
+
+        <div id="hold-cards-list" class="space-y-3"></div>
+        <div id="hold-pagination-bottom" class="flex items-center justify-center gap-2 pt-2 text-xs"></div>
+      </section>
+
+      <!-- VIEW 4: JOB CARD TABLE -->
+      <section id="view-jctable" class="hidden space-y-4">
+        <div class="overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-sm">
+          <div class="border-b border-stone-200 bg-stone-50 px-4 py-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-extrabold text-stone-900">📋 Update Job Card Number for New Survey (जॉब कार्ड टेबल)</h2>
+              <div id="jctable-pagination-top" class="flex items-center gap-1.5 text-xs"></div>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[900px] border-collapse text-left text-xs">
+              <thead class="bg-[#1d5fa7] text-[11px] font-extrabold text-white">
+                <tr>
+                  <th class="border border-[#154c87] px-2.5 py-3 text-center w-14">S. No.</th>
+                  <th class="border border-[#154c87] px-3 py-3 w-36">Awaasplus ID</th>
+                  <th class="border border-[#154c87] px-3 py-3 w-44">Name</th>
+                  <th class="border border-[#154c87] px-3 py-3 w-40">Father/Husband</th>
+                  <th class="border border-[#154c87] px-3 py-3 min-w-[260px]">Job Card Number</th>
+                  <th class="border border-[#154c87] px-3 py-3 w-44">Status</th>
+                </tr>
+              </thead>
+              <tbody id="jc-table-tbody" class="divide-y divide-stone-200 bg-white"></tbody>
+            </table>
+          </div>
+          <div id="jctable-pagination-bottom" class="flex items-center justify-center gap-2 border-t border-stone-200 bg-stone-50 px-4 py-3 text-xs"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- HIDDEN FILE INPUTS -->
+  <input id="file-import-excel" type="file" accept=".xlsx,.xls,.csv,.json" class="hidden" />
+  <input id="file-jc-id-excel" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+
+  <!-- MODAL: SANCTION DETAILS -->
+  <div id="sanction-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-stone-900/75 p-4 backdrop-blur-sm">
+    <div class="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-2xl">
+      <div class="flex items-center justify-between border-b border-stone-200 bg-emerald-900 px-6 py-4 text-white">
+        <div>
+          <h3 id="sp-modal-title" class="text-base font-extrabold">📋 योग्य लाभुक विवरण एवं स्वीकृति प्रपत्र (Optional)</h3>
+          <p class="text-xs text-emerald-100">Priority No. ऑटो-फ़ेच रहेगा — आधार, खाता-खेसरा व चौहद्दी वैकल्पिक हैं</p>
+        </div>
+        <button type="button" data-action="close-sanction-modal" class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/15 text-sm font-bold text-white">✕</button>
+      </div>
+      <form id="sanction-details-form" data-submit="save-sanction-details" class="flex-1 space-y-4 overflow-y-auto p-6">
+        <input type="hidden" id="sp-rec-id" />
+        <input type="hidden" id="sp-mark-eligible" value="0" />
+        <div class="grid grid-cols-1 gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3.5 sm:grid-cols-2">
+          <div><div class="text-[10px] font-bold text-stone-500">लाभुक का नाम</div><div id="sp-name" class="text-xs font-extrabold text-stone-900">-</div></div>
+          <div><div class="text-[10px] font-bold text-stone-500">निबंधन संख्या / पंचायत</div><div id="sp-meta" class="font-mono text-xs font-bold text-emerald-900">-</div></div>
+          <div><div class="text-[10px] font-bold text-stone-500">पिता/पति का नाम</div><div id="sp-father" class="text-xs font-bold text-stone-800">-</div></div>
+          <div><div class="text-[10px] font-bold text-stone-500">जॉब कार्ड संख्या</div><div id="sp-jobcard" class="font-mono text-xs font-bold text-stone-800">-</div></div>
+        </div>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div>
+            <label for="sp-priority" class="mb-1 block text-xs font-extrabold text-stone-700">Priority No.</label>
+            <input id="sp-priority" type="number" min="1" class="min-h-10 w-full rounded-xl border border-stone-300 px-3 text-xs font-bold" />
+          </div>
+          <div>
+            <label for="sp-aadhaar" class="mb-1 block text-xs font-extrabold text-emerald-900">आधार संख्या (12 अंक)</label>
+            <input id="sp-aadhaar" type="text" maxlength="14" placeholder="XXXX-XXXX-XXXX" class="min-h-10 w-full rounded-xl border-2 border-emerald-400 px-3 font-mono text-xs font-extrabold" />
+          </div>
+          <div>
+            <label for="sp-khata" class="mb-1 block text-xs font-extrabold text-stone-700">खाता / खेसरा</label>
+            <input id="sp-khata" type="text" class="min-h-10 w-full rounded-xl border border-stone-300 px-3 text-xs font-bold" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 rounded-2xl border border-stone-200 bg-stone-50 p-4">
+          <input id="sp-north" type="text" placeholder="उ० (उत्तर)" class="min-h-9 w-full rounded-xl border border-stone-300 bg-white px-3 text-xs" />
+          <input id="sp-south" type="text" placeholder="द० (दक्षिण)" class="min-h-9 w-full rounded-xl border border-stone-300 bg-white px-3 text-xs" />
+          <input id="sp-east" type="text" placeholder="पू० (पूर्व)" class="min-h-9 w-full rounded-xl border border-stone-300 bg-white px-3 text-xs" />
+          <input id="sp-west" type="text" placeholder="प० (पश्चिम)" class="min-h-9 w-full rounded-xl border border-stone-300 bg-white px-3 text-xs" />
+        </div>
+        <input id="sp-remarks" type="text" placeholder="अभ्युक्ति (योग्य / सत्यापित)" class="min-h-10 w-full rounded-xl border border-stone-300 px-3 text-xs font-semibold" />
+        <div class="flex flex-wrap items-center justify-end gap-2 border-t border-stone-100 pt-3">
+          <button type="button" data-action="close-sanction-modal" class="min-h-10 cursor-pointer rounded-xl border border-stone-300 px-4 text-xs font-bold text-stone-700">रद्द करें</button>
+          <button type="submit" class="min-h-10 cursor-pointer rounded-xl bg-emerald-800 px-5 text-xs font-extrabold text-white">✓ योग्य सेव करें</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="print-report-container"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'ia_survey_v4_khizarsarai_dynamic';
+      const AUTH_SESSION_KEY = 'ia_survey_auth_session_v1';
+      const DEFAULT_MASTER_PIN = '1234';
+      const DEFAULT_SUPER_MASTER_PIN = '9999';
+      const DEFAULT_SAHAYAK_PIN = '1111';
+      const DEFAULT_PUBLIC_PIN = '0000';
+      const DEFAULT_FIREBASE_CONFIG = { databaseURL: 'https://khizarsarai-pmayg-default-rtdb.firebaseio.com' };
+      const PAGE_SIZE_CARDS = 40;
+      const PAGE_SIZE_TABLE = 60;
+
+      const DEFAULT_PANCHAYATS = [
+        { code: 'LODIPUR', hi: 'लोदीपुर', jcCode: '001' },
+        { code: 'NAUDIHA', hi: 'नौडिहा', jcCode: '002' },
+        { code: 'KURWA', hi: 'कुड़वा', jcCode: '003' },
+        { code: 'JAMUAWAN', hi: 'जमुआवां', jcCode: '004' },
+        { code: 'SARBAHDA', hi: 'सरबहदा', jcCode: '005' },
+        { code: 'HATHIYAWAN', hi: 'हथियावां', jcCode: '006' },
+        { code: 'RAUNIYA', hi: 'रौनिया', jcCode: '007' },
+        { code: 'SISWAR', hi: 'सिसवर', jcCode: '008' },
+        { code: 'UCHAULI', hi: 'उचौली', jcCode: '009' },
+        { code: 'HEMARA', hi: 'हेमारा', jcCode: '010' },
+        { code: 'BIHTA', hi: 'बिहटा', jcCode: '011' },
+        { code: 'CHIRAILI', hi: 'चिरैली', jcCode: '012' },
+        { code: 'KUTALUPUR', hi: 'कुतलुपुर', jcCode: '013' },
+        { code: 'HORMA', hi: 'होरमा', jcCode: '014' },
+        { code: 'KHIZARSARAI', hi: 'खिजरसराय', jcCode: '015' },
+        { code: 'AIMA', hi: 'अईमा', jcCode: '016' }
+      ];
+
+      const DEFAULT_SAHAYAKS = [
+        { id: 's1', name: 'सहायक 1', pin: DEFAULT_SAHAYAK_PIN, panchayats: ['BIHTA', 'CHIRAILI'], enableSignature: true },
+        { id: 's2', name: 'सहायक 2', pin: DEFAULT_SAHAYAK_PIN, panchayats: ['HATHIYAWAN', 'LODIPUR'], enableSignature: true },
+        { id: 's3', name: 'सहायक 3', pin: DEFAULT_SAHAYAK_PIN, panchayats: ['KURWA', 'HORMA'], enableSignature: true },
+        { id: 's4', name: 'सहायक 4', pin: DEFAULT_SAHAYAK_PIN, panchayats: ['HEMARA', 'UCHAULI'], enableSignature: true },
+        { id: 's5', name: 'सहायक 5', pin: DEFAULT_SAHAYAK_PIN, panchayats: ['JAMUAWAN', 'RAUNIYA', 'SISWAR'], enableSignature: true },
+        { id: 's6', name: 'सहायक 6', pin: DEFAULT_SAHAYAK_PIN, panchayats: ['NAUDIHA', 'SARBAHDA', 'KUTALUPUR'], enableSignature: true }
+      ];
+
+      const state = {
+        masterPin: DEFAULT_MASTER_PIN,
+        superMasterPin: DEFAULT_SUPER_MASTER_PIN,
+        publicPin: DEFAULT_PUBLIC_PIN,
+        sahayaks: DEFAULT_SAHAYAKS.map((s) => Object.assign({}, s)),
+        masterPanchayats: DEFAULT_PANCHAYATS.map((p) => Object.assign({}, p)),
+        records: [],
+        selectedSanctionIds: new Set(),
+        selectedRejectionIds: new Set(),
+        auth: null,
+        authTab: 'sahayak',
+        activeTab: 'dashboard',
+        verifiedSubfilter: 'all',
+        filters: { sahayak: 'ALL', panchayat: 'ALL', village: 'ALL', category: 'ALL', jobCard: 'ALL', search: '' },
+        pages: { pending: 1, verified: 1, hold: 1, drda: 1, jctable: 1 }
+      };
+
+      let fbDbRef = null;
+      let fbRecordsNode = 'recordsMap';
+
+      function esc(str) {
+        return String(str == null ? '' : str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+      function normKey(str) { return String(str == null ? '' : str).trim().replace(/\s+/g, ' ').toUpperCase(); }
+      function todayFormatted() {
+        const d = new Date();
+        return `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
+      }
+      function nowTimeFormatted() { return new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }); }
+      function hasActualJobCard(jc) {
+        const v = String(jc || '').trim().toUpperCase();
+        return v.length >= 6 && v !== 'NA' && v !== 'N/A' && !v.endsWith('/');
+      }
+      function isMasterUser() { return Boolean(state.auth && state.auth.role === 'master'); }
+      function isSuperMasterUser() { return Boolean(state.auth && state.auth.role === 'master' && state.auth.isSuper); }
+      function getCurrentActorName() {
+        if (isMasterUser()) return 'मास्टर एडमिन';
+        const s = state.sahayaks.find((x) => state.auth && x.id === state.auth.sahayakId);
+        return s ? s.name : 'सहायक';
+      }
+      function addActivityLog(rec, actionText) {
+        if (!rec || !actionText) return;
+        if (!Array.isArray(rec.activityLog)) rec.activityLog = [];
+        rec.activityLog.push({ date: todayFormatted(), time: nowTimeFormatted(), by: getCurrentActorName(), action: actionText });
+        if (rec.activityLog.length > 25) rec.activityLog = rec.activityLog.slice(-25);
+      }
+
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const colors = { success: 'bg-emerald-900 border-emerald-300 text-white', warn: 'bg-amber-900 border-amber-300 text-white', info: 'bg-sky-900 border-sky-300 text-white', error: 'bg-rose-900 border-rose-300 text-white' };
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto rounded-2xl border px-4 py-3 text-xs font-extrabold shadow-xl ${colors[type] || colors.success}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => el.remove(), 3500);
+      }
+
+      function saveStateToLocal() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            masterPin: state.masterPin, superMasterPin: state.superMasterPin, publicPin: state.publicPin,
+            sahayaks: state.sahayaks, masterPanchayats: state.masterPanchayats, records: state.records
+          }));
+        } catch (err) {
+          // LocalStorage 5MB quota exceeded on large datasets; Firebase Live handles persistence.
+        }
+      }
+
+      function normalizeRecord(raw, keyHint) {
+        if (!raw || typeof raw !== 'object') return null;
+        const id = String(raw.id || raw.Registration_ID || raw.regNo || keyHint || '');
+        if (!id) return null;
+        const eligSanctionNote = String(raw.Eligible_For_Sanction || raw.eligSanctionNote || raw['Eligible for Sanction'] || '').trim();
+        const isAlreadySanctioned = /already\s*sanctioned/i.test(eligSanctionNote);
+        return {
+          _fbKey: String(keyHint || raw._fbKey || id),
+          id,
+          regNo: String(raw.Registration_ID || raw.regNo || id),
+          name: String(raw.Beneficiary_Name || raw.name || ''),
+          father: String(raw.Father_Husband_Name || raw.father || ''),
+          panchayat: normKey(raw.Panchayat || raw.panchayat || 'OTHER'),
+          village: String(raw.Village_Ward || raw.village || ''),
+          category: normKey(raw.Category || raw.category || ''),
+          jobCard: String(raw.Job_Card_No || raw.jobCard || '').toUpperCase(),
+          priorityOrder: String(raw.Priority_Order || raw.priorityOrder || ''),
+          aadhaarNo: String(raw.Aadhaar_No || raw.aadhaarNo || ''),
+          khataKhesra: String(raw.Khata_Khesra || raw.khataKhesra || ''),
+          chauhaddiNorth: String(raw.Chauhaddi_North || raw.chauhaddiNorth || ''),
+          chauhaddiSouth: String(raw.Chauhaddi_South || raw.chauhaddiSouth || ''),
+          chauhaddiEast: String(raw.Chauhaddi_East || raw.chauhaddiEast || ''),
+          chauhaddiWest: String(raw.Chauhaddi_West || raw.chauhaddiWest || ''),
+          status: (raw.Verification_Status || raw.status || 'pending').toLowerCase().includes('elig') && !(raw.Verification_Status || raw.status || '').toLowerCase().includes('in') ? 'eligible'
+            : (raw.Verification_Status || raw.status || '').toLowerCase().includes('inelig') ? 'ineligible'
+            : (raw.Verification_Status || raw.status || '').toLowerCase().includes('migrat') ? 'migrated' : 'pending',
+          remarks: String(raw.Remarks || raw.remarks || ''),
+          verifiedDate: String(raw.Inspection_Date || raw.verifiedDate || ''),
+          updatedBy: String(raw.Updated_By || raw.updatedBy || ''),
+          updatedTime: String(raw.Last_Updated || raw.updatedTime || ''),
+          sanctionExported: Boolean(raw.Sanction_Exported || raw.sanctionExported),
+          rejectionExported: Boolean(raw.Rejection_Exported || raw.rejectionExported),
+          sentToDrda: Boolean(raw.Sent_To_DRDA || raw.sentToDrda),
+          drdaSentDate: String(raw.DRDA_Sent_Date || raw.drdaSentDate || ''),
+          holdFromDrda: Boolean(raw.Hold_From_DRDA || raw.holdFromDrda),
+          holdReason: String(raw.Hold_Reason || raw.holdReason || ''),
+          eligSanctionNote,
+          districtSanctioned: Boolean(raw.District_Sanctioned || raw.districtSanctioned || isAlreadySanctioned),
+          activityLog: Array.isArray(raw.Activity_Log) ? raw.Activity_Log : (Array.isArray(raw.activityLog) ? raw.activityLog : [])
+        };
+      }
+
+      function pushSingleRecordToFirebase(rec) {
+        if (!fbDbRef || !rec) return;
+        const key = String(rec._fbKey || rec.id).replace(/[.#$\[\]\/]/g, '_');
+        fbDbRef.child(fbRecordsNode).child(key).update({
+          Verification_Status: rec.status === 'eligible' ? 'Eligible' : rec.status === 'ineligible' ? 'Ineligible' : rec.status === 'migrated' ? 'TempMigrated' : 'Pending',
+          Job_Card_No: rec.jobCard || '',
+          Aadhaar_No: rec.aadhaarNo || '',
+          Khata_Khesra: rec.khataKhesra || '',
+          Chauhaddi_North: rec.chauhaddiNorth || '',
+          Chauhaddi_South: rec.chauhaddiSouth || '',
+          Chauhaddi_East: rec.chauhaddiEast || '',
+          Chauhaddi_West: rec.chauhaddiWest || '',
+          Priority_Order: rec.priorityOrder || '',
+          Remarks: rec.remarks || '',
+          Inspection_Date: rec.verifiedDate || '',
+          Updated_By: rec.updatedBy || '',
+          Last_Updated: rec.updatedTime || '',
+          Sanction_Exported: Boolean(rec.sanctionExported),
+          Rejection_Exported: Boolean(rec.rejectionExported),
+          Sent_To_DRDA: Boolean(rec.sentToDrda),
+          DRDA_Sent_Date: rec.drdaSentDate || '',
+          Hold_From_DRDA: Boolean(rec.holdFromDrda),
+          Hold_Reason: rec.holdReason || '',
+          District_Sanctioned: Boolean(rec.districtSanctioned),
+          Activity_Log: Array.isArray(rec.activityLog) ? rec.activityLog.slice(-25) : []
+        }).catch(() => {});
+      }
+
+      function getFilteredRecords() {
+        let list = state.records;
+        if (state.filters.sahayak !== 'ALL') {
+          const s = state.sahayaks.find((x) => x.id === state.filters.sahayak);
+          if (s) {
+            const set = new Set((s.panchayats || []).map((p) => normKey(p)));
+            list = list.filter((r) => set.has(normKey(r.panchayat)));
+          }
+        }
+        if (state.filters.panchayat !== 'ALL') list = list.filter((r) => normKey(r.panchayat) === normKey(state.filters.panchayat));
+        if (state.filters.village !== 'ALL') list = list.filter((r) => normKey(r.village) === normKey(state.filters.village));
+        if (state.filters.category !== 'ALL') {
+          if (state.filters.category === 'SC_ST') list = list.filter((r) => r.category === 'SC' || r.category === 'ST');
+          else list = list.filter((r) => normKey(r.category) === normKey(state.filters.category));
+        }
+        if (state.filters.jobCard === 'WITH_JC') list = list.filter((r) => hasActualJobCard(r.jobCard));
+        else if (state.filters.jobCard === 'WITHOUT_JC') list = list.filter((r) => !hasActualJobCard(r.jobCard));
+        else if (state.filters.jobCard === 'DIST_SANCTIONED') list = list.filter((r) => r.districtSanctioned);
+        else if (state.filters.jobCard === 'DRDA_PENDING_SANCTION') list = list.filter((r) => r.sentToDrda && !r.districtSanctioned);
+        const q = normKey(state.filters.search);
+        if (q) list = list.filter((r) => normKey(`${r.name} ${r.father} ${r.regNo} ${r.jobCard} ${r.panchayat} ${r.village}`).includes(q));
+        return list;
+      }
+
+      function buildStatusPillHTML(st) {
+        if (st === 'eligible') return '<span class="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800">✓ योग्य</span>';
+        if (st === 'ineligible') return '<span class="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[11px] font-extrabold text-rose-800">✕ अयोग्य</span>';
+        if (st === 'migrated') return '<span class="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-extrabold text-indigo-800">✈ पलायन</span>';
+        return '<span class="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-800">⏳ लंबित</span>';
+      }
+
+      function buildCardHTML(r, srNo, isDrdaContext) {
+        const idEsc = esc(r.id);
+        const isChecked = state.selectedSanctionIds.has(r.id);
+        const badgePill = r.districtSanctioned
+          ? '<span class="rounded-full border border-emerald-400 bg-emerald-100 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-950">🏛️ जिला स्वीकृत</span>'
+          : r.sentToDrda
+            ? `<span class="rounded-full border border-purple-300 bg-purple-100 px-2.5 py-0.5 text-[11px] font-extrabold text-purple-900">📤 Sent to DRDA</span>`
+            : r.holdFromDrda
+              ? `<span class="rounded-full border border-orange-300 bg-orange-100 px-2.5 py-0.5 text-[11px] font-extrabold text-orange-900">⏸ Hold</span>`
+              : '';
+
+        const logHTML = (Array.isArray(r.activityLog) && r.activityLog.length > 0)
+          ? `<details class="rounded-xl border border-stone-200 bg-stone-50/70 px-3 py-1.5 text-[11px]">
+              <summary class="cursor-pointer font-extrabold text-stone-700 select-none">📜 कार्य इतिहास (${r.activityLog.length}) — किसने, कब और क्या अपडेट किया</summary>
+              <div class="mt-2 space-y-1 border-t border-stone-200 pt-1.5">
+                ${[...r.activityLog].reverse().map((l) => `<div class="flex flex-wrap justify-between gap-1 text-[10.5px]"><span><strong>• ${esc(l.action)}</strong></span><span class="font-mono text-stone-500">${esc(l.by)} • ${esc(l.date)} (${esc(l.time)})</span></div>`).join('')}
+              </div>
+            </details>`
+          : '';
+
+        const actionsHTML = isDrdaContext
+          ? `<div class="flex flex-wrap gap-1.5">
+              <button type="button" data-action="print-three-page-form" data-id="${idEsc}" class="min-h-9 cursor-pointer rounded-xl bg-purple-800 px-3 text-xs font-extrabold text-white hover:bg-purple-900">📄 3-पेज फॉर्म PDF</button>
+              ${isSuperMasterUser()
+                ? (r.districtSanctioned
+                  ? `<button type="button" data-action="unmark-district-sanction" data-id="${idEsc}" class="min-h-9 cursor-pointer rounded-xl border border-emerald-400 bg-emerald-100 px-3 text-xs font-extrabold text-emerald-950">✅ स्वीकृत • ↩ हटाएं</button>`
+                  : `<button type="button" data-action="mark-district-sanction" data-id="${idEsc}" class="min-h-9 cursor-pointer rounded-xl bg-emerald-700 px-3 text-xs font-extrabold text-white hover:bg-emerald-800">🏛️ जिला स्वीकृत मार्क करें</button>`)
+                : ''}
+              ${isSuperMasterUser()
+                ? `<button type="button" data-action="rollback-from-drda" data-id="${idEsc}" class="min-h-9 cursor-pointer rounded-xl border border-amber-400 bg-amber-50 px-3 text-xs font-extrabold text-amber-950">↩ DRDA से वापस लाएं</button>`
+                : ''}
+            </div>`
+          : r.status === 'pending'
+            ? `<div class="flex flex-wrap gap-1.5">
+                <button type="button" data-action="set-status" data-id="${idEsc}" data-status="eligible" class="min-h-9 cursor-pointer rounded-xl border border-emerald-300 bg-emerald-50 px-3 text-xs font-extrabold text-emerald-900 hover:bg-emerald-700 hover:text-white">✓ योग्य</button>
+                <button type="button" data-action="set-status" data-id="${idEsc}" data-status="ineligible" class="min-h-9 cursor-pointer rounded-xl border border-rose-300 bg-rose-50 px-3 text-xs font-extrabold text-rose-900 hover:bg-rose-700 hover:text-white">✕ अयोग्य</button>
+                <button type="button" data-action="set-status" data-id="${idEsc}" data-status="migrated" class="min-h-9 cursor-pointer rounded-xl border border-indigo-300 bg-indigo-50 px-3 text-xs font-extrabold text-indigo-900">✈ पलायन</button>
+              </div>`
+            : `<div class="flex flex-wrap gap-1.5">
+                <button type="button" data-action="open-sanction-modal" data-id="${idEsc}" class="min-h-9 cursor-pointer rounded-xl border border-emerald-300 bg-emerald-50 px-3 text-xs font-extrabold text-emerald-950">📋 आधार / चौहद्दी विवरण</button>
+                ${r.holdFromDrda
+                  ? `<button type="button" data-action="release-from-hold" data-id="${idEsc}" class="min-h-9 cursor-pointer rounded-xl bg-emerald-700 px-3 text-xs font-extrabold text-white">↩ सत्यापित में वापस लाएं</button>`
+                  : `<button type="button" data-action="send-to-drda" data-id="${idEsc}" class="min-h-9 cursor-pointer rounded-xl bg-purple-700 px-3 text-xs font-extrabold text-white">📤 Sent to DRDA</button>
+                     <button type="button" data-action="hold-from-drda" data-id="${idEsc}" class="min-h-9 cursor-pointer rounded-xl border border-orange-300 bg-orange-50 px-3 text-xs font-extrabold text-orange-900">⏸ Hold करें</button>`}
+                <button type="button" data-action="set-status" data-id="${idEsc}" data-status="pending" class="min-h-9 cursor-pointer rounded-xl border border-amber-300 bg-amber-50 px-3 text-xs font-extrabold text-amber-900">↩ लंबित में भेजें</button>
+              </div>`;
+
+        return `<article class="rounded-2xl border ${r.sentToDrda ? 'border-purple-200 bg-purple-50/20' : 'border-stone-200 bg-white'} p-4 shadow-sm space-y-2.5">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="rounded-md bg-stone-800 px-2 py-0.5 text-[11px] font-extrabold text-white">#${srNo}</span>
+                <label class="inline-flex cursor-pointer items-center gap-1 rounded border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold text-emerald-950">
+                  <input type="checkbox" data-change="toggle-sanction-select" data-id="${idEsc}" ${isChecked ? 'checked' : ''} class="h-3.5 w-3.5 accent-emerald-700" />
+                  चुनें
+                </label>
+                ${r.category ? `<span class="rounded-lg bg-stone-100 px-2 py-0.5 text-[11px] font-extrabold text-stone-700">${esc(r.category)}</span>` : ''}
+                ${r.priorityOrder ? `<span class="rounded-lg bg-amber-100 px-2 py-0.5 text-[11px] font-extrabold text-amber-900">Priority: ${esc(r.priorityOrder)}</span>` : ''}
+                <h3 class="text-sm font-extrabold text-stone-900">${esc(r.name || '-')}</h3>
+                <span class="font-mono text-[11px] text-stone-500">${esc(r.regNo)}</span>
+                ${buildStatusPillHTML(r.status)}
+                ${badgePill}
+              </div>
+              <div class="text-xs text-stone-600">पिता/पति: <strong>${esc(r.father || '-')}</strong> • <strong class="text-emerald-900">${esc(r.panchayat)}</strong> (${esc(r.village || '-')}) • जॉब कार्ड: <span class="font-mono font-bold">${esc(r.jobCard || '—')}</span></div>
+            </div>
+            ${actionsHTML}
+          </div>
+          ${logHTML}
+        </article>`;
+      }
+
+      function renderAll() {
+        const filtered = getFilteredRecords();
+        const pending = filtered.filter((r) => r.status === 'pending' && !r.sentToDrda && !r.holdFromDrda);
+        const verified = filtered.filter((r) => r.status !== 'pending' && !r.sentToDrda && !r.holdFromDrda);
+        const hold = filtered.filter((r) => r.holdFromDrda && !r.sentToDrda);
+        const drda = filtered.filter((r) => r.sentToDrda);
+
+        document.getElementById('filtered-count-pill').textContent = `कुल प्रदर्शित: ${filtered.length}`;
+        document.getElementById('tab-badge-pending').textContent = pending.length;
+        document.getElementById('tab-badge-verified').textContent = verified.length;
+        document.getElementById('tab-badge-hold').textContent = hold.length;
+        document.getElementById('tab-badge-drda').textContent = drda.length;
+
+        ['dashboard', 'pending', 'verified', 'hold', 'drda', 'jctable'].forEach((t) => {
+          const v = document.getElementById(`view-${t}`);
+          const b = document.getElementById(`nav-tab-${t}`);
+          const active = state.activeTab === t;
+          if (v) v.classList.toggle('hidden', !active);
+          if (b) b.className = `flex min-h-10 cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-extrabold transition ${active ? (t === 'drda' ? 'bg-purple-800 text-white' : t === 'hold' ? 'bg-orange-700 text-white' : 'bg-emerald-900 text-white') : 'text-stone-700 hover:bg-stone-100'}`;
+        });
+
+        const selCount = state.selectedSanctionIds.size;
+        document.getElementById('sel-sanction-pdf-count').textContent = selCount;
+        document.getElementById('sel-sanction-xls-count').textContent = selCount;
+        const drdaBadge = document.getElementById('drda-selected-badge');
+        if (drdaBadge) drdaBadge.textContent = `प्रपत्र हेतु चयनित: ${selCount}`;
+        const holdBadge = document.getElementById('hold-selected-badge');
+        if (holdBadge) holdBadge.textContent = `प्रपत्र हेतु चयनित: ${selCount}`;
+        const verBadge = document.getElementById('verified-selected-proforma-badge');
+        if (verBadge) verBadge.textContent = `प्रपत्र हेतु चयनित: ${selCount}`;
+
+        if (state.activeTab === 'dashboard') {
+          document.getElementById('kpi-total').textContent = filtered.length;
+          document.getElementById('kpi-pending').textContent = pending.length;
+          document.getElementById('kpi-verified').textContent = verified.length + drda.length;
+          document.getElementById('kpi-eligible').textContent = verified.filter((r) => r.status === 'eligible').length;
+          document.getElementById('kpi-drda').textContent = drda.length;
+          document.getElementById('kpi-ineligible').textContent = verified.filter((r) => r.status === 'ineligible').length;
+          document.getElementById('kpi-migrated').textContent = verified.filter((r) => r.status === 'migrated').length;
+        } else if (state.activeTab === 'pending') {
+          document.getElementById('pending-section-count').textContent = pending.length;
+          document.getElementById('pending-cards-list').innerHTML = pending.slice(0, PAGE_SIZE_CARDS).map((r, i) => buildCardHTML(r, i + 1, false)).join('') || '<div class="rounded-2xl bg-white p-8 text-center text-xs font-bold text-stone-400">कोई लंबित लाभुक नहीं मिला</div>';
+        } else if (state.activeTab === 'verified') {
+          document.getElementById('verified-section-count').textContent = verified.length;
+          document.getElementById('verified-cards-list').innerHTML = verified.slice(0, PAGE_SIZE_CARDS).map((r, i) => buildCardHTML(r, i + 1, false)).join('') || '<div class="rounded-2xl bg-white p-8 text-center text-xs font-bold text-stone-400">कोई सत्यापित लाभुक नहीं मिला</div>';
+        } else if (state.activeTab === 'hold') {
+          document.getElementById('hold-section-count').textContent = hold.length;
+          document.getElementById('hold-cards-list').innerHTML = hold.slice(0, PAGE_SIZE_CARDS).map((r, i) => buildCardHTML(r, i + 1, false)).join('') || '<div class="rounded-2xl bg-white p-8 text-center text-xs font-bold text-stone-400">Hold सूची खाली है</div>';
+        } else if (state.activeTab === 'drda') {
+          document.getElementById('drda-section-count').textContent = drda.length;
+          document.getElementById('drda-cards-list').innerHTML = drda.slice(0, PAGE_SIZE_CARDS).map((r, i) => buildCardHTML(r, i + 1, true)).join('') || '<div class="rounded-2xl bg-white p-8 text-center text-xs font-bold text-stone-400">DRDA सूची खाली है</div>';
+        } else if (state.activeTab === 'jctable') {
+          document.getElementById('jc-table-tbody').innerHTML = filtered.slice(0, PAGE_SIZE_TABLE).map((r, i) => `<tr><td class="border px-2 py-2 text-center">${i + 1}</td><td class="border px-2 py-2 font-mono">${esc(r.regNo)}</td><td class="border px-2 py-2 font-bold">${esc(r.name)}</td><td class="border px-2 py-2">${esc(r.father)}</td><td class="border px-2 py-2 font-mono">${esc(r.jobCard || '—')}</td><td class="border px-2 py-2">${buildStatusPillHTML(r.status)}</td></tr>`).join('');
+        }
+      }
+
+      function populateFilters() {
+        const sSel = document.getElementById('filter-sahayak');
+        const gSel = document.getElementById('filter-panchayat');
+        const vSel = document.getElementById('filter-village');
+        const cSel = document.getElementById('filter-category');
+        const jSel = document.getElementById('filter-jobcard');
+        if (sSel) sSel.innerHTML = `<option value="ALL">सभी सहायक (${state.sahayaks.length})</option>` + state.sahayaks.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+        if (gSel) gSel.innerHTML = `<option value="ALL">सभी पंचायतें (${state.records.length})</option>` + DEFAULT_PANCHAYATS.map((p) => `<option value="${esc(p.code)}">${esc(p.code)} (${esc(p.hi)})</option>`).join('');
+        if (vSel) vSel.innerHTML = `<option value="ALL">सभी गाँव / वार्ड</option>`;
+        if (cSel) cSel.innerHTML = `<option value="ALL">सभी कोटि</option><option value="SC_ST">SC / ST एक साथ</option><option value="SC">SC</option><option value="ST">ST</option><option value="OTHERS">OTHERS</option>`;
+        if (jSel) jSel.innerHTML = `<option value="ALL">सभी लाभुक</option><option value="WITH_JC">✅ जॉब कार्ड अपडेट हुआ</option><option value="WITHOUT_JC">⏳ जॉब कार्ड बाकी</option><option value="DIST_SANCTIONED">🏛️ जिला से स्वीकृत (Sanctioned)</option><option value="DRDA_PENDING_SANCTION">⏳ DRDA में स्वीकृति बाकी</option>`;
+        const authSah = document.getElementById('auth-sahayak-select');
+        if (authSah) authSah.innerHTML = state.sahayaks.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+      }
+
+      function exportSanctionProformaExcel(selectedOnly = false) {
+        if (typeof XLSX === 'undefined') { showToast('Excel लाइब्रेरी लोड नहीं हुई', 'error'); return; }
+        const list = getFilteredRecords().filter((r) => selectedOnly ? state.selectedSanctionIds.has(r.id) : r.status === 'eligible');
+        if (list.length === 0) { showToast('कोई चयनित/योग्य लाभुक नहीं मिला', 'warn'); return; }
+        const rows = list.map((r, i) => ({
+          'क्र० सं०': i + 1, 'पंचायत': r.panchayat, 'कोटि': r.category, 'निबंधन संख्या': r.regNo,
+          'लाभुक का नाम': r.name, 'पिता/पति': r.father, 'Priority No.': r.priorityOrder,
+          'जॉब कार्ड': r.jobCard, 'आधार': r.aadhaarNo, 'खाता/खेसरा': r.khataKhesra,
+          'उत्तर': r.chauhaddiNorth, 'दक्षिण': r.chauhaddiSouth, 'पूर्व': r.chauhaddiEast, 'पश्चिम': r.chauhaddiWest,
+          'जिला स्वीकृति': r.districtSanctioned ? 'स्वीकृत' : ''
+        }));
+        const ws = XLSX.utils.json_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'AwasPlus2_Sanction');
+        XLSX.writeFile(wb, `AwasPlus2_Sanction_${todayFormatted()}.xlsx`);
+        showToast(`📗 ${list.length} लाभुकों का स्वीकृति प्रपत्र Excel डाउनलोड हो गया!`);
+      }
+
+      function applyRoleUI() {
+        const logged = Boolean(state.auth);
+        document.getElementById('auth-gate').classList.toggle('hidden', logged);
+        const shell = document.getElementById('app-shell');
+        shell.classList.toggle('hidden', !logged);
+        shell.classList.toggle('flex', logged);
+        if (!logged) return;
+        document.querySelectorAll('[data-master-only="true"]').forEach((el) => el.classList.toggle('hidden', !isMasterUser()));
+        document.querySelectorAll('[data-super-only="true"]').forEach((el) => el.classList.toggle('hidden', !isSuperMasterUser()));
+        document.querySelectorAll('[data-sahayak-tabs-wrap="true"]').forEach((el) => {
+          el.classList.toggle('hidden', !isMasterUser());
+          if (isMasterUser()) el.classList.add('flex');
+        });
+        renderAll();
+      }
+
+      function initFirebase() {
+        if (typeof window.firebase === 'undefined') return;
+        try {
+          const app = firebase.apps.find((a) => a.name === 'pmayg_app') || firebase.initializeApp({ apiKey: 'AIzaSyDummy', databaseURL: DEFAULT_FIREBASE_CONFIG.databaseURL }, 'pmayg_app');
+          fbDbRef = app.database().ref('khizarsarai_pmayg_portal');
+          fbDbRef.child('recordsMap').on('value', (snap) => {
+            const val = snap.val() || {};
+            state.records = Object.keys(val).map((k) => normalizeRecord(val[k], k)).filter(Boolean);
+            document.getElementById('header-fb-dot').className = 'h-2.5 w-2.5 rounded-full bg-emerald-500';
+            document.getElementById('header-fb-text').textContent = `Firebase Live (${state.records.length})`;
+            saveStateToLocal();
+            if (state.auth) renderAll();
+          });
+        } catch (err) {
+          document.getElementById('header-fb-text').textContent = 'Local Mode';
+        }
+      }
+
+      function bindEvents() {
+        document.addEventListener('submit', (e) => {
+          const form = e.target.closest('form[data-submit]');
+          if (!form) return;
+          e.preventDefault();
+          if (form.dataset.submit === 'auth-login-submit') {
+            const pin = String(document.getElementById('auth-pin-input').value || '').trim();
+            if (state.authTab === 'master' && (pin === state.superMasterPin || pin === state.masterPin)) {
+              state.auth = { role: 'master', isSuper: pin === state.superMasterPin };
+            } else if (state.authTab === 'sahayak' && pin === DEFAULT_SAHAYAK_PIN) {
+              state.auth = { role: 'sahayak', sahayakId: document.getElementById('auth-sahayak-select').value };
+            } else if (state.authTab === 'public' && pin === state.publicPin) {
+              state.auth = { role: 'public' };
+            } else {
+              const err = document.getElementById('auth-error-msg');
+              err.textContent = '❌ गलत PIN दर्ज किया गया!';
+              err.classList.remove('hidden');
+              return;
+            }
+            sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(state.auth));
+            applyRoleUI();
+          } else if (form.dataset.submit === 'save-sanction-details') {
+            const rec = state.records.find((r) => r.id === document.getElementById('sp-rec-id').value);
+            if (!rec) return;
+            rec.priorityOrder = document.getElementById('sp-priority').value;
+            rec.aadhaarNo = document.getElementById('sp-aadhaar').value;
+            rec.khataKhesra = document.getElementById('sp-khata').value;
+            rec.chauhaddiNorth = document.getElementById('sp-north').value;
+            rec.chauhaddiSouth = document.getElementById('sp-south').value;
+            rec.chauhaddiEast = document.getElementById('sp-east').value;
+            rec.chauhaddiWest = document.getElementById('sp-west').value;
+            rec.remarks = document.getElementById('sp-remarks').value || 'योग्य';
+            rec.status = 'eligible';
+            rec.verifiedDate = todayFormatted();
+            rec.updatedBy = getCurrentActorName();
+            rec.updatedTime = nowTimeFormatted();
+            addActivityLog(rec, 'योग्य विवरण (आधार/चौहद्दी) अपडेट किया गया');
+            saveStateToLocal();
+            pushSingleRecordToFirebase(rec);
+            document.getElementById('sanction-modal').classList.add('hidden');
+            renderAll();
+            showToast(`✅ ${rec.name} सेव हो गया!`);
+          }
+        });
+
+        document.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-action]');
+          if (!btn) return;
+          const a = btn.dataset.action;
+          if (a === 'switch-auth-tab') {
+            state.authTab = btn.dataset.authTab;
+            document.getElementById('auth-sahayak-field').classList.toggle('hidden', state.authTab !== 'sahayak');
+            document.getElementById('auth-public-info').classList.toggle('hidden', state.authTab !== 'public');
+          } else if (a === 'logout') {
+            sessionStorage.removeItem(AUTH_SESSION_KEY);
+            state.auth = null;
+            applyRoleUI();
+          } else if (a === 'switch-main-tab') {
+            state.activeTab = btn.dataset.tab;
+            renderAll();
+          } else if (a === 'toggle-excel-menu') {
+            document.getElementById('excel-menu-dropdown').classList.toggle('hidden');
+          } else if (a === 'export-sanction-excel') {
+            exportSanctionProformaExcel(btn.dataset.selectedOnly === 'true');
+          } else if (a === 'set-status') {
+            const rec = state.records.find((r) => r.id === btn.dataset.id);
+            if (!rec) return;
+            if (btn.dataset.status === 'eligible') {
+              document.getElementById('sp-rec-id').value = rec.id;
+              document.getElementById('sp-name').textContent = rec.name;
+              document.getElementById('sp-meta').textContent = `${rec.regNo} • ${rec.panchayat}`;
+              document.getElementById('sp-father').textContent = rec.father;
+              document.getElementById('sp-jobcard').textContent = rec.jobCard || '—';
+              document.getElementById('sp-priority').value = rec.priorityOrder || '';
+              document.getElementById('sp-aadhaar').value = rec.aadhaarNo || '';
+              document.getElementById('sp-khata').value = rec.khataKhesra || '';
+              document.getElementById('sanction-modal').classList.remove('hidden');
+            } else {
+              rec.status = btn.dataset.status;
+              rec.holdFromDrda = false;
+              rec.sentToDrda = false;
+              addActivityLog(rec, `स्थिति बदली: ${rec.status}`);
+              saveStateToLocal();
+              pushSingleRecordToFirebase(rec);
+              renderAll();
+            }
+          } else if (a === 'send-to-drda') {
+            const rec = state.records.find((r) => r.id === btn.dataset.id);
+            if (rec) { rec.sentToDrda = true; rec.holdFromDrda = false; addActivityLog(rec, 'Sent to DRDA भेजा गया'); saveStateToLocal(); pushSingleRecordToFirebase(rec); renderAll(); }
+          } else if (a === 'hold-from-drda') {
+            const rec = state.records.find((r) => r.id === btn.dataset.id);
+            if (rec) { rec.holdFromDrda = true; addActivityLog(rec, 'Hold सूची में रखा गया'); saveStateToLocal(); pushSingleRecordToFirebase(rec); renderAll(); }
+          } else if (a === 'release-from-hold') {
+            const rec = state.records.find((r) => r.id === btn.dataset.id);
+            if (rec) { rec.holdFromDrda = false; addActivityLog(rec, 'Hold से सत्यापित में वापस लाया गया'); saveStateToLocal(); pushSingleRecordToFirebase(rec); renderAll(); }
+          } else if (a === 'rollback-from-drda') {
+            if (!isSuperMasterUser()) {
+              showToast('⚠️ केवल सुपर मास्टर अथॉरिटी ही DRDA से वापस ला सकते हैं', 'warn');
+              return;
+            }
+            const rec = state.records.find((r) => r.id === btn.dataset.id);
+            if (rec) { rec.sentToDrda = false; addActivityLog(rec, 'DRDA से वापस लाया गया'); saveStateToLocal(); pushSingleRecordToFirebase(rec); renderAll(); }
+          } else if (a === 'mark-district-sanction' || a === 'unmark-district-sanction') {
+            if (!isSuperMasterUser()) {
+              showToast('⚠️ जिला स्वीकृत मार्क/अनमार्क करने का अधिकार केवल सुपर मास्टर अथॉरिटी को है', 'warn');
+              return;
+            }
+            const rec = state.records.find((r) => r.id === btn.dataset.id);
+            if (rec) {
+              const mark = a === 'mark-district-sanction';
+              rec.districtSanctioned = mark;
+              addActivityLog(rec, mark ? 'जिला स्वीकृत (Sanctioned) मार्क किया गया' : 'जिला स्वीकृति मार्क हटाया गया');
+              saveStateToLocal();
+              pushSingleRecordToFirebase(rec);
+              renderAll();
+            }
+          } else if (a === 'sanction-selected-district') {
+            if (!isSuperMasterUser()) {
+              showToast('⚠️ केवल सुपर मास्टर अथॉरिटी ही बल्क जिला स्वीकृत मार्क कर सकते हैं', 'warn');
+              return;
+            }
+            const list = getFilteredRecords().filter((r) => r.sentToDrda && state.selectedSanctionIds.has(r.id) && !r.districtSanctioned);
+            if (list.length === 0) { showToast('कृपया DRDA में से लाभुक चुनें', 'warn'); return; }
+            list.forEach((rec) => {
+              rec.districtSanctioned = true;
+              addActivityLog(rec, 'जिला स्वीकृत (Sanctioned) मार्क किया गया');
+              pushSingleRecordToFirebase(rec);
+            });
+            saveStateToLocal();
+            renderAll();
+            showToast(`🏛️ ${list.length} लाभुक जिला स्वीकृत मार्क हो गए!`);
+          } else if (a === 'rollback-selected-drda') {
+            if (!isSuperMasterUser()) {
+              showToast('⚠️ केवल सुपर मास्टर अथॉरिटी ही DRDA से वापस ला सकते हैं', 'warn');
+              return;
+            }
+            const list = getFilteredRecords().filter((r) => r.sentToDrda && state.selectedSanctionIds.has(r.id));
+            if (list.length === 0) { showToast('कृपया DRDA में से लाभुक चुनें', 'warn'); return; }
+            list.forEach((rec) => {
+              rec.sentToDrda = false;
+              addActivityLog(rec, 'DRDA से वापस लाया गया');
+              pushSingleRecordToFirebase(rec);
+            });
+            saveStateToLocal();
+            renderAll();
+            showToast(`↩ ${list.length} लाभुक DRDA से वापस आ गए!`);
+          } else if (a === 'select-all-visible-eligible') {
+            getFilteredRecords().filter((r) => r.status === 'eligible' && !r.sentToDrda && !r.holdFromDrda).forEach((r) => state.selectedSanctionIds.add(r.id));
+            renderAll();
+          } else if (a === 'select-all-visible-drda') {
+            getFilteredRecords().filter((r) => r.sentToDrda).forEach((r) => state.selectedSanctionIds.add(r.id));
+            renderAll();
+          } else if (a === 'select-all-visible-hold') {
+            getFilteredRecords().filter((r) => r.holdFromDrda && !r.sentToDrda).forEach((r) => state.selectedSanctionIds.add(r.id));
+            renderAll();
+          } else if (a === 'clear-sanction-selection') {
+            state.selectedSanctionIds.clear();
+            renderAll();
+          } else if (a === 'close-sanction-modal') {
+            document.getElementById('sanction-modal').classList.add('hidden');
+          } else if (a === 'clear-search') {
+            state.filters.search = '';
+            document.getElementById('filter-search').value = '';
+            renderAll();
+          } else if (a === 'reset-filters') {
+            state.filters = { sahayak: 'ALL', panchayat: 'ALL', village: 'ALL', category: 'ALL', jobCard: 'ALL', search: '' };
+            renderAll();
+          }
+        });
+
+        document.addEventListener('change', (e) => {
+          const ch = e.target.dataset.change;
+          if (!ch) return;
+          if (ch === 'toggle-sanction-select') {
+            if (e.target.checked) state.selectedSanctionIds.add(e.target.dataset.id);
+            else state.selectedSanctionIds.delete(e.target.dataset.id);
+            renderAll();
+          } else if (ch === 'filter-sahayak') { state.filters.sahayak = e.target.value; renderAll(); }
+          else if (ch === 'filter-panchayat') { state.filters.panchayat = e.target.value; renderAll(); }
+          else if (ch === 'filter-village') { state.filters.village = e.target.value; renderAll(); }
+          else if (ch === 'filter-category') { state.filters.category = e.target.value; renderAll(); }
+          else if (ch === 'filter-jobcard') { state.filters.jobCard = e.target.value; renderAll(); }
+        });
+
+        document.addEventListener('input', (e) => {
+          if (e.target.dataset.input === 'filter-search') {
+            state.filters.search = e.target.value;
+            renderAll();
+          }
+        });
+      }
+
+      function init() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (Array.isArray(p.records)) state.records = p.records;
+          }
+          const sess = sessionStorage.getItem(AUTH_SESSION_KEY);
+          if (sess) state.auth = JSON.parse(sess);
+        } catch (_) {}
+        populateFilters();
+        bindEvents();
+        applyRoleUI();
+        initFirebase();
+      }
+
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+      else init();
+    })();
+  </script>
+</body>
+</html>
